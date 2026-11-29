@@ -716,7 +716,7 @@
     return maps.get(uri);
   }
 
-  var isTrack = function (uri) => !!uri?.startsWith("spotify:track:");
+  var isTrack = function (uri) { return !!uri?.startsWith("spotify:track:"); };
   var song = { uri: null, hits: [] }, index = -1;
 
   async function loadSong(force) {
