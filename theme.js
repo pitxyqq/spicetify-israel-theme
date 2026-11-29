@@ -1,10 +1,10 @@
-/* Israel · Gold Edition — custom interface layer
+/* Israel Custom — custom interface layer
  *
  * This is not just a colour patch. It builds real UI inside Spotify:
  *   - the Israel Hub: a custom dashboard with working transport, waveform
  *     visualizer, live theme sliders, palette swatches and quick navigation
- *   - a custom topbar button, a pinned sidebar entry and a brand chip
- *   - a custom control dock, keyboard shortcuts, toasts and context menus
+ *   - the star button in the top bar (the only way to open the hub) and a brand chip
+ *   - keyboard shortcuts, toasts and a context-menu entry
  *   - the startup intro and bass-reactive animation across the whole client
  *
  * All of it is local to the theme folder. Waveform data is read from Spotify's
@@ -20,7 +20,7 @@
     window.israelGold.destroy();
   }
 
-  var STORE = "israel-theme:settings:v2";
+  var STORE = "israel-custom:settings:v1";
   var DEFAULTS = {
     intro: true,        // star draws itself when Spotify starts
     star: true,         // star visible in the main view
@@ -110,61 +110,18 @@
     return SCHEMES.find(function (s) { return s.id === settings.scheme; }) || SCHEMES[0];
   }
 
-  /* ---------- Custom control dock ---------- */
-
-  var buttons = {};
-  var dock = node("aside", "il-dock");
-  dock.id = "il-dock";
-  dock.setAttribute("aria-label", "Israel theme controls");
-
-  var actions = [
-    { key: "hub",    tip: "Israel Hub · Alt+U",   icon: ICON.grid },
-    { key: "star",   tip: "Star of David · Alt+I", icon: ICON.star,   pressed: function () { return settings.star; } },
-    { key: "scheme", tip: "Palette · Alt+P",      icon: ICON.palette },
-    { key: "bass",   tip: "Bass hits · Alt+B",    icon: ICON.bass,   pressed: function () { return settings.bass; } },
-    { key: "spin",   tip: "Star spin · Alt+S",    icon: ICON.spin,   pressed: function () { return settings.spin; } },
-    { key: "info",   tip: "Shortcuts · Alt+H",    icon: ICON.info }
-  ];
-
-  actions.forEach(function (a) {
-    var b = node("button", "il-dock-button", a.icon + '<span class="il-dock-tip">' + a.tip + "</span>");
-    b.type = "button";
-    b.dataset.ilAction = a.key;
-    b.setAttribute("aria-label", a.tip.split(" · ")[0]);
-    if (a.pressed) b.setAttribute("aria-pressed", "false");
-    b.addEventListener("click", function () { activate(a.key); });
-    buttons[a.key] = b;
-    dock.appendChild(b);
-  });
-
-  function refreshDock() {
-    actions.forEach(function (a) {
-      var b = buttons[a.key];
-      if (a.pressed) b.setAttribute("aria-pressed", settings[a.key] ? "true" : "false");
-      if (a.key === "scheme") {
-        b.dataset.scheme = settings.scheme;
-        b.setAttribute("aria-label", "Palette: " + currentScheme().label);
-      }
-    });
-  }
-
-  /* ---------- Brand chip and sidebar entry ---------- */
+  /* ---------- Brand chip ---------- */
+  // Decoration only. It turns into a clickable fallback opener (see ensureOpener)
+  // when the star button in Spotify's top bar cannot be found.
 
   var brand = node("button", "il-brand", ICON.star + "<span>ISRAEL</span>");
   brand.id = "il-brand";
   brand.type = "button";
-  brand.title = "Open Israel Hub (Alt+U)";
-  brand.addEventListener("click", function () { toggleHub(); });
-
-  var nav = node("button", "il-nav", ICON.star + "<span>Israel Hub</span><kbd>Alt+U</kbd>");
-  nav.id = "il-nav";
-  nav.type = "button";
-  nav.addEventListener("click", function () { toggleHub(); });
-
-  function addNav() {
-    var bar = document.querySelector(".Root__nav-bar");
-    if (bar && !document.body.contains(nav)) bar.appendChild(nav);
-  }
+  brand.tabIndex = -1;
+  brand.setAttribute("aria-hidden", "true");
+  brand.addEventListener("click", function () {
+    if (brand.classList.contains("is-opener")) toggleHub();
+  });
 
   /* ---------- Israel Hub ---------- */
 
@@ -249,7 +206,7 @@
           '<p class="il-hub-note">Transport buttons use Spotify normally. Everything else is theme-only.</p>' +
         "</div>" +
       "</div>" +
-      "<footer class=\"il-hub-foot\">Alt+U hub · Alt+I star · Alt+P palette · Alt+B bass · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>" +
+      "<footer class=\"il-hub-foot\">Alt+I star · Alt+P palette · Alt+B bass · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>" +
     "</section>";
 
   var hubVisible = function () { return !hub.hidden; };
@@ -498,7 +455,6 @@
 
   function activate(key) {
     switch (key) {
-      case "hub": toggleHub(); return;
       case "star": settings.star = !settings.star; toast(settings.star ? "Star of David on" : "Star of David off"); break;
       case "bass":
         settings.bass = !settings.bass;
@@ -539,7 +495,7 @@
       }
     }
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    var map = { u: "hub", i: "star", p: "scheme", b: "bass", s: "spin", h: "info" };
+    var map = { i: "star", p: "scheme", b: "bass", s: "spin", h: "info" };
     var key = map[e.key.toLowerCase()];
     if (!key) return;
     e.preventDefault();
@@ -557,7 +513,6 @@
         "<div><h2>Israel · Gold Edition</h2><p>A whole custom layer on top of Spotify.</p></div>" +
         '<button class="il-card-close" type="button" data-il-close aria-label="Close">' + ICON.close + "</button></header>" +
       '<div class="il-card-grid">' +
-        "<div><kbd>Alt</kbd>+<kbd>U</kbd><span>Israel Hub</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>I</kbd><span>Star of David</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>P</kbd><span>Palette</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>B</kbd><span>Bass hits</span></div>" +
@@ -566,7 +521,7 @@
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←→</kbd><span>Seek 10s</span></div>" +
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑↓</kbd><span>Volume</span></div>" +
       "</div>" +
-      '<p class="il-card-note">The hub has its own transport, visualizer, palette swatches and live sliders. Palettes: Gold · Blue · Ivory.</p>' +
+      '<p class="il-card-note">The star in the top bar opens the hub, which has its own transport, visualizer, palette swatches and live sliders. Palettes: Gold · Blue · Ivory.</p>' +
       '<footer class="il-card-foot"><button type="button" data-il-reset>Reset theme settings</button>' +
         '<button type="button" class="il-primary" data-il-close>Done</button></footer>' +
     "</section>";
@@ -611,7 +566,6 @@
     r.style.setProperty("--il-star-opacity", String(settings.starOpacity));
     r.style.setProperty("--il-star-size", settings.starSize + "vmin");
     r.style.setProperty("--il-spin-time", settings.spinTime + "s");
-    refreshDock();
     syncControlUI();
     syncSpeed();
     if (window.israelGold) window.israelGold.settings = settings;
@@ -621,7 +575,7 @@
   /* ---------- Startup intro ---------- */
 
   function intro() {
-    if (!settings.intro || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!settings.intro) return;
     if (document.getElementById("il-intro")) return;
     var overlay = node("div");
     overlay.id = "il-intro";
@@ -787,7 +741,6 @@
     playAnimation(document.querySelector(".Root__now-playing-bar"), fall(
       { opacity: 0.35 + 0.5 * hit.power }, { opacity: 0.12 }
     ), { duration: hit.length, pseudoElement: "::after" });
-    playAnimation(dock, fall({ scale: 1 + 0.08 * hit.power }, { scale: 1 }), { duration: hit.length });
     playAnimation(document.querySelector('[data-testid="control-button-playpause"]'),
       fall({ scale: 1 + 0.14 * hit.power }, { scale: 1 }), { duration: hit.length });
   }
@@ -807,7 +760,6 @@
     var p = player();
     p.addEventListener("songchange", handlers.song);
     p.addEventListener("onplaypause", handlers.playpause);
-    addNav();
     loadSong();
     updateHub();
     syncSpeed();
@@ -821,17 +773,17 @@
 
   /* ---------- Native extras ---------- */
 
-  var menuItems = [], topItem = null;
+  var menuItems = [], topItem = null, openerTimers = [];
   try {
     var Item = sp()?.ContextMenu?.Item;
     if (Item) {
-      var openItem = new Item("Open Israel Hub", function () { toggleHub(true); }, function () { return true; }, ICON.grid);
       var starItem = new Item("Toggle Israel star", function () { activate("star"); }, function () { return true; }, ICON.star);
-      openItem.register(); starItem.register();
-      menuItems = [openItem, starItem];
+      starItem.register();
+      menuItems = [starItem];
     }
   } catch { /* context menu API changed */ }
 
+  // The star button in Spotify's top bar is the only thing that opens the hub.
   try {
     var TopButton = sp()?.Topbar?.Button;
     if (TopButton) {
@@ -840,9 +792,20 @@
     }
   } catch { /* topbar API changed */ }
 
+  // Safety net: if the top-bar star never shows up, the brand chip becomes the
+  // opener so the hub can never be unreachable. With the star present the chip stays decoration.
+  function ensureOpener() {
+    var present = !!document.querySelector('button[title="Israel Hub"]') || !!topItem?.element?.isConnected;
+    brand.classList.toggle("is-opener", !present);
+    brand.tabIndex = present ? -1 : 0;
+    brand.setAttribute("aria-hidden", present ? "true" : "false");
+    if (present) brand.removeAttribute("title"); else brand.title = "Open Israel Hub";
+  }
+  [3000, 9000, 20000].forEach(function (ms) { openerTimers.push(setTimeout(ensureOpener, ms)); });
+
   /* ---------- Mount ---------- */
 
-  [dock, help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
+  [help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
   window.addEventListener("keydown", onKey);
   window.addEventListener("keydown", onKeyDown);
   applySettings();
@@ -862,7 +825,8 @@
       running = [];
       cancelAnimationFrame(songRaf);
       cancelAnimationFrame(hubRaf);
-      [dock, help, hub, brand, nav, document.getElementById("il-intro")].forEach(function (n) { if (n) n.remove(); });
+      openerTimers.forEach(clearTimeout);
+      [help, hub, brand, document.getElementById("il-intro")].forEach(function (n) { if (n) n.remove(); });
       document.body.classList.remove("il-help-open", "il-hub-open");
       try { menuItems.forEach(function (m) { m?.deregister?.(); }); } catch { /* unavailable */ }
       try { topItem?.deregister?.(); } catch { /* unavailable */ }

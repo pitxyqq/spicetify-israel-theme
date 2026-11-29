@@ -575,94 +575,6 @@ button[data-testid="play-button"]:hover > span:first-child {
 }
 ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25) !important; }
 
-/* ---------- Custom control dock ---------- */
-
-.il-dock {
-  position: fixed;
-  right: 16px;
-  bottom: 98px;
-  z-index: 9000;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 7px;
-  border-radius: 18px;
-  border: 1px solid var(--il-line);
-  background: rgba(13, 9, 2, 0.88);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.7), inset 0 0 18px var(--il-wash);
-  transform-origin: center;
-}
-.il-dock::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  border: 1px solid transparent;
-  border-top-color: var(--il-accent);
-  border-right-color: var(--il-accent);
-  pointer-events: none;
-}
-.il-dock-button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: transparent;
-  color: var(--il-accent);
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
-}
-.il-dock-button svg {
-  width: 21px;
-  height: 21px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.il-dock-button:hover {
-  background: var(--il-wash);
-  color: var(--il-bright);
-  border-color: var(--il-line);
-  transform: translateX(-2px) scale(1.06);
-}
-.il-dock-button[aria-pressed="true"] {
-  background: var(--il-accent);
-  color: var(--il-ink);
-  box-shadow: 0 0 16px var(--il-wash);
-}
-.il-dock-button[data-scheme="blue"] { color: #6aa6ff; }
-.il-dock-button[data-scheme="ivory"] { color: #f2ead6; }
-
-.il-dock-tip {
-  position: absolute;
-  right: calc(100% + 12px);
-  top: 50%;
-  transform: translate(6px, -50%);
-  white-space: nowrap;
-  padding: 6px 10px;
-  border-radius: 7px;
-  border: 1px solid var(--il-line);
-  background: #171003;
-  color: var(--il-bright);
-  font-size: 12px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.14s, transform 0.14s;
-}
-.il-dock-button:hover .il-dock-tip,
-.il-dock-button:focus-visible .il-dock-tip {
-  opacity: 1;
-  transform: translate(0, -50%);
-}
-
 .il-toast {
   position: fixed;
   left: 50%;
@@ -779,28 +691,15 @@ button[data-testid="play-button"]:hover > span:first-child {
 }
 .il-help-open { overflow: hidden; }
 
-/* ---------- Responsive and motion ---------- */
+/* ---------- Responsive ---------- */
 
 @media (max-width: 900px) {
   :root { --il-star-size: 95vmin; }
-  .il-dock { right: 10px; bottom: 86px; }
-  .il-dock-button { width: 34px; height: 34px; }
-}
-@media (max-height: 620px) {
-  .il-dock { gap: 0; padding: 4px; }
-  .il-dock-button { width: 32px; height: 32px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
 }
 
 /* ================= Custom interface layer ================= */
 
-/* Brand chip centred in the top bar, and a pinned sidebar entry. */
+/* Brand chip centred in the top bar. Decoration only; JS adds .is-opener if the top-bar star is unavailable. */
 .il-brand {
   position: fixed;
   top: 6px;
@@ -818,14 +717,16 @@ button[data-testid="play-button"]:hover > span:first-child {
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: var(--il-bright);
-  cursor: pointer;
+  cursor: default;
+  pointer-events: none;
   font: 700 11px var(--il-font);
   letter-spacing: 0.18em;
   opacity: 0.78;
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6), inset 0 0 12px var(--il-wash);
   transition: opacity 0.15s, transform 0.15s, box-shadow 0.15s;
 }
-.il-brand:hover { opacity: 1; transform: translateX(-50%) translateY(1px); box-shadow: 0 0 22px var(--il-wash); }
+.il-brand.is-opener { cursor: pointer; pointer-events: auto; }
+.il-brand.is-opener:hover { opacity: 1; transform: translateX(-50%) translateY(1px); box-shadow: 0 0 22px var(--il-wash); }
 .il-brand svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 12; }
 .il-brand::after {
   content: "";
@@ -835,36 +736,6 @@ button[data-testid="play-button"]:hover > span:first-child {
   background: linear-gradient(90deg, var(--il-accent), var(--il-bright));
 }
 
-.il-nav {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 12px;
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 11px;
-  border: 1px solid var(--il-accent);
-  background: linear-gradient(90deg, var(--il-deep), rgba(23, 16, 3, 0.9));
-  color: var(--il-bright);
-  cursor: pointer;
-  font: 600 12px var(--il-font);
-  box-shadow: inset 3px 0 0 var(--il-accent), 0 6px 18px rgba(0, 0, 0, 0.55);
-  transition: background 0.15s, transform 0.15s;
-}
-.il-nav:hover { transform: translateX(3px); background: var(--il-wash); }
-.il-nav svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 12; }
-.il-nav kbd {
-  margin-left: auto;
-  padding: 2px 5px;
-  border-radius: 5px;
-  border: 1px solid var(--il-line);
-  color: #b99c51;
-  font: 10px var(--il-font);
-}
 button[title="Israel Hub"] { color: var(--il-bright) !important; }
 button[title="Israel Hub"] svg { filter: drop-shadow(0 0 6px var(--il-accent)); }
 
@@ -1178,5 +1049,4 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   .il-hub-body { grid-template-columns: 1fr; }
   .il-hub-stage { border-right: none; border-bottom: 1px solid var(--il-line); }
   .il-brand { display: none; }
-  .il-nav kbd { display: none; }
 }
