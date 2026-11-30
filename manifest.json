@@ -5,6 +5,12 @@
   "usercss": "user.css",
   "schemes": "color.ini",
   "readme": "README.md",
+  "authors": [
+    {
+      "name": "Your Name",
+      "url": "https://github.com/your-username"
+    }
+  ],
   "tags": [
     "dark",
     "blue",
@@ -12,7 +18,9 @@
     "gold",
     "israel",
     "redesigned",
-    "animated",
-    "local"
+    "animated"
+  ],
+  "include": [
+    "https://raw.githubusercontent.com/your-username/your-repo/main/theme.js"
   ]
 }
