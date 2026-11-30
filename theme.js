@@ -68,6 +68,25 @@
     try { return !!player()?.isPlaying?.(); } catch { return false; }
   };
   var mainView = function () { return document.querySelector(".Root__main-view"); };
+  var safeProgress = function () {
+    try {
+      var p = player();
+      if (p && typeof p.getProgress === "function") {
+        var v = p.getProgress();
+        return typeof v === "number" ? v : 0;
+      }
+    } catch (e) { /* player state not ready yet */ }
+    return 0;
+  };
+  var safeCall = function (obj, method, fallback) {
+    try {
+      if (obj && typeof obj[method] === "function") {
+        var v = obj[method]();
+        return v == null ? fallback : v;
+      }
+    } catch (e) { /* player state not ready yet */ }
+    return fallback;
+  };
 
   /* ---------- Settings ---------- */
 
@@ -249,10 +268,10 @@
     play.dataset.icon = playing ? "filled-star" : "outline-star";
     play.dataset.playing = playing ? "true" : "false";
     play.setAttribute("aria-label", playing ? "Pause" : "Play");
-    hub.querySelector('[data-hub="shuffle"]')?.setAttribute("aria-pressed", p?.getShuffle?.() ? "true" : "false");
-    hub.querySelector('[data-hub="repeat"]')?.setAttribute("aria-pressed", p?.getRepeat?.() ? "true" : "false");
-    hub.querySelector('[data-hub="heart"]')?.setAttribute("aria-pressed", p?.getHeart?.() ? "true" : "false");
-    var vol = Math.round((p?.getVolume?.() ?? 0.7) * 100);
+    hub.querySelector('[data-hub="shuffle"]')?.setAttribute("aria-pressed", safeCall(p, "getShuffle", false) ? "true" : "false");
+    hub.querySelector('[data-hub="repeat"]')?.setAttribute("aria-pressed", safeCall(p, "getRepeat", 0) ? "true" : "false");
+    hub.querySelector('[data-hub="heart"]')?.setAttribute("aria-pressed", safeCall(p, "getHeart", false) ? "true" : "false");
+    var vol = Math.round(safeCall(p, "getVolume", 0.7) * 100);
     var volEl = document.getElementById("il-volume");
     if (volEl) volEl.value = vol;
     var volVal = document.getElementById("il-volval");
@@ -360,10 +379,10 @@
   }
 
   async function readWave(uri) {
-    var ext = metadata();
-    if (!ext) return null;
-    for (var attempt = 0; attempt < 3; attempt++) {
-      if (attempt) await new Promise(function (ok) { setTimeout(ok, 2500); });
+    for (var attempt = 0; attempt < 8; attempt++) {
+      if (attempt) await new Promise(function (ok) { setTimeout(ok, 1500); });
+      var ext = metadata();
+      if (!ext) continue;
       try {
         var wave = (await timeout(ext.fetch([uri, WAVEFORM]), 8000))?.[uri]?.[WAVEFORM];
         if (wave?.lows?.length && wave.sampleWindowSizeMs > 0) return wave;
@@ -375,10 +394,19 @@
   function waveFor(uri) {
     if (!waves.has(uri)) {
       if (waves.size > 30) { var old = waves.keys().next().value; waves.delete(old); waveCache.delete(old); }
-      waves.set(uri, readWave(uri).then(function (w) {
+      var request = readWave(uri).then(function (w) {
         if (w) waveCache.set(uri, w);
+        else {
+          // A temporary missing registry/metadata response must never become
+          // a permanent cached failure for this track.
+          waves.delete(uri);
+        }
         return w;
-      }));
+      }, function () {
+        waves.delete(uri);
+        return null;
+      });
+      waves.set(uri, request);
     }
     return waves.get(uri);
   }
@@ -402,7 +430,7 @@
     var wave = waveCache.get(song.uri);
     if (!settings.viz || !wave || !isPlaying()) return;
 
-    var idx = Math.max(0, Math.floor((player()?.getProgress?.() || 0) / wave.sampleWindowSizeMs));
+    var idx = Math.max(0, Math.floor(safeProgress() / wave.sampleWindowSizeMs));
     var bands = [wave.lows, wave.mids, wave.highs];
     if (vizAccentScheme !== settings.scheme) {
       vizAccent = getComputedStyle(document.documentElement).getPropertyValue("--il-bright").trim() || "#a9ceff";
@@ -442,7 +470,7 @@
       lastHubTick = ts;
       var p = player();
       if (p) {
-        var dur = p.getDuration?.() || 0, pos = p.getProgress?.() || 0;
+        var dur = safeCall(p, "getDuration", 0), pos = safeProgress();
         var seek = document.getElementById("il-seek");
         var elapsed = document.getElementById("il-elapsed");
         var total = document.getElementById("il-total");
@@ -450,7 +478,7 @@
         if (seek) seek.value = dur ? Math.round((pos / dur) * 1000) : 0;
         if (elapsed) elapsed.textContent = p.formatTime?.(pos) || "0:00";
         if (total) total.textContent = p.formatTime?.(dur) || "0:00";
-        if (vol && document.activeElement !== vol) vol.value = Math.round((p.getVolume?.() ?? 0.7) * 100);
+        if (vol && document.activeElement !== vol) vol.value = Math.round(safeCall(p, "getVolume", 0.7) * 100);
         var playing = isPlaying();
         var play = hub.querySelector('[data-hub="play"]');
         var want = playing ? "filled-star" : "outline-star";
@@ -486,6 +514,7 @@
           song = { uri: song.uri, hits: [] };
           index = -1;
           stopSongLoop();
+          clearSongRetry();
         } else loadSong(true);
         toast(settings.bass ? "Bass hits on" : "Bass hits off");
         break;
@@ -515,12 +544,12 @@
       if (step) {
         e.preventDefault();
         var delta = e.key === "ArrowRight" ? 10000 : -10000;
-        player()?.seek?.(Math.max(0, (player().getProgress?.() || 0) + delta));
+        player()?.seek?.(Math.max(0, safeProgress() + delta));
         return;
       }
       if (volKey) {
         e.preventDefault();
-        var level = player().getVolume?.() ?? 0.5;
+        var level = safeCall(player(), "getVolume", 0.5);
         player()?.setVolume?.(Math.min(1, Math.max(0, level + (e.key === "ArrowUp" ? 0.1 : -0.1))));
         return;
       }
@@ -586,12 +615,11 @@
   /* ---------- Apply visual state ---------- */
 
   function syncSpeed() {
-    var rate = isPlaying() ? 1 : settings.spin ? settings.pausedSpeed || 0.2 : 0;
-    try {
-      document.getAnimations().forEach(function (a) {
-        if (a.animationName === "il-spin") a.updatePlaybackRate(rate);
-      });
-    } catch { /* older Chromium */ }
+    // Let CSS own the continuous rotation. Updating Web Animations objects
+    // directly was fragile for pseudo-elements on some Spotify/Chromium builds.
+    var rate = isPlaying() ? 1 : Math.max(0.05, Number(settings.pausedSpeed) || 0.2);
+    var duration = Math.max(1, Number(settings.spinTime) || 54) / rate;
+    document.documentElement.style.setProperty("--il-spin-duration", duration + "s");
   }
 
   function applySettings() {
@@ -611,6 +639,7 @@
       song = { uri: song.uri, hits: [] };
       index = -1;
       stopSongLoop();
+      clearSongRetry();
     }
   }
 
@@ -704,10 +733,20 @@
   function mapSong(uri) {
     if (!maps.has(uri)) {
       if (maps.size > 30) maps.delete(maps.keys().next().value);
-      maps.set(uri, waveFor(uri).then(function (wave) {
-        if (!wave || wave.sampleWindowSizeMs > 130) { maps.delete(uri); return { hits: [] }; }
-        return { hits: bassMap(wave) };
-      }));
+      var mapped = waveFor(uri).then(function (wave) {
+        if (!wave) {
+          maps.delete(uri);
+          return { hits: [], available: false };
+        }
+        if (wave.sampleWindowSizeMs > 130) {
+          return { hits: [], available: true };
+        }
+        return { hits: bassMap(wave), available: true };
+      }, function () {
+        maps.delete(uri);
+        return { hits: [], available: false };
+      });
+      maps.set(uri, mapped);
     }
     return maps.get(uri);
   }
@@ -715,20 +754,42 @@
   var isTrack = function (uri) { return !!uri?.startsWith("spotify:track:"); };
   var song = { uri: null, hits: [] }, index = -1;
 
+  var songRetryTimer = 0;
+  function clearSongRetry() {
+    if (songRetryTimer) clearTimeout(songRetryTimer);
+    songRetryTimer = 0;
+  }
+  function scheduleSongRetry(uri, delay) {
+    clearSongRetry();
+    songRetryTimer = setTimeout(function () {
+      songRetryTimer = 0;
+      var current = player()?.data?.item?.uri;
+      if (current !== uri || song.uri !== uri || !settings.bass || !isPlaying() || document.hidden || !appVisible) return;
+      // Retry the same track after transient metadata-extension failures.
+      loadSong(true);
+    }, delay || 3500);
+  }
+
   async function loadSong(force) {
     var uri = player()?.data?.item?.uri;
-    if (!uri) { stopSongLoop(); return; }
-    if (!force && uri === song.uri) { startSongLoop(); return; }
+    if (!uri) { stopSongLoop(); clearSongRetry(); return; }
+    if (!force && uri === song.uri) {
+      if (song.hits.length) startSongLoop();
+      else if (settings.bass && isTrack(uri) && isPlaying()) scheduleSongRetry(uri, 3500);
+      return;
+    }
+    clearSongRetry();
     stopSongLoop();
     song = { uri: uri, hits: [] };
     index = -1;
     if (!settings.bass || !isTrack(uri)) return;
     var found = await mapSong(uri);
     if (song.uri !== uri) return;
-    song = { uri: uri, hits: found.hits };
+    song = { uri: uri, hits: found.hits || [] };
     var next = sp()?.Queue?.nextTracks?.[0]?.contextTrack?.uri;
     if (isTrack(next)) mapSong(next);
     if (hubVisible()) updateHub();
+    if (!found.available && isPlaying()) scheduleSongRetry(uri, 3500);
     startSongLoop();
   }
 
@@ -747,7 +808,7 @@
     if (!ready || !appVisible || document.hidden || !settings.bass || !hits.length || !isPlaying()) return;
     // Keep a frame queued only during active playback with mapped bass hits.
     songRaf = requestAnimationFrame(frame);
-    var t = player().getProgress() - settings.offsetMs + 10;
+    var t = safeProgress() - settings.offsetMs + 10;
     var lo = 0, hi = hits.length;
     while (lo < hi) {
       var mid = (lo + hi) >> 1;
@@ -765,61 +826,118 @@
 
   var running = [];
   function playAnimation(el, frames, options) {
-    if (!el) return;
-    try { running.push(el.animate(frames, options)); } catch { /* no WAAPI */ }
+    if (!el || typeof el.animate !== "function") return null;
+    try {
+      var animation = el.animate(frames, Object.assign({ fill: "none" }, options || {}));
+      running.push(animation);
+      animation.onfinish = function () {
+        running = running.filter(function (item) { return item !== animation; });
+      };
+      animation.oncancel = function () {
+        running = running.filter(function (item) { return item !== animation; });
+      };
+      return animation;
+    } catch { return null; }
   }
 
   function slam(hit) {
-    // Cancel only the few previous theme animations. No forced layout reads,
-    // whole-window transforms, animated filters, or animated box-shadows.
+    // Replace only this theme's previous hit effects. The CSS il-spin animation
+    // is not in this list, so bass pulses can never cancel the star's rotation.
     running.forEach(function (a) { try { a.cancel(); } catch { /* already finished */ } });
     running = [];
 
     var hard = !!settings.hardHit;
-    var power = hard ? Math.min(1.35, 0.9 + hit.power * 0.45) : hit.power;
-    var duration = hard ? 260 : 210;
+    var power = Math.max(0.35, Math.min(1.45, hit.power || 0.6));
+    var duration = Math.max(190, Math.min(420, (hit.length || 220) * (hard ? 1.18 : 0.9)));
     var ease = "cubic-bezier(.16,.72,.24,1)";
-
-    // The large background Star keeps its CSS rotation. Only opacity is
-    // animated here, so beat flashes do not compete with the rotation transform.
-    var baseOpacity = hard
-      ? Math.min(0.36, settings.starOpacity * 0.32 + 0.08)
-      : settings.starOpacity * 0.32;
     var main = mainView();
-    playAnimation(main, [
-      { opacity: baseOpacity, scale: "1" },
-      { opacity: Math.min(hard ? 0.48 : 0.30, baseOpacity + (hard ? 0.18 : 0.09) * power), scale: hard ? "1.035" : "1.02", offset: 0.16 },
-      { opacity: baseOpacity, scale: "1" }
-    ], { duration: duration, easing: ease, pseudoElement: "::before", fill: "none" });
 
-    // A very small scale pulse on the Hub's star; no drop-shadow/filter animation.
+    // Beat-reactive main Star of David: animate its independent scale + opacity
+    // properties. Its transform remains dedicated to continuous CSS rotation.
+    if (main && settings.star) {
+      var rest = hard
+        ? Math.min(0.55, settings.starOpacity * 0.4 + 0.12)
+        : Math.max(0.035, settings.starOpacity * 0.32);
+      var peak = Math.min(hard ? 1.0 : 0.7, rest + (hard ? 0.6 : 0.35) * power);
+      var scale = hard ? 1 + 0.45 * power : 1 + 0.22 * power;
+      playAnimation(main, [
+        { opacity: rest, scale: 1 },
+        { opacity: peak, scale: scale, offset: 0.13 },
+        { opacity: rest + (peak - rest) * 0.18, scale: 1.012 },
+        { opacity: rest, scale: 1 }
+      ], { duration: duration, easing: ease, pseudoElement: "::before", composite: "replace" });
+    }
+
+    // Strong thump on navigation and player dock, like the original edition.
+    var thump = [{ scale: "1 " + (1 + 1.4 * power) }, { scale: "1 1" }];
+    playAnimation(document.querySelector(".Root__globalNav"), thump, { duration: duration, pseudoElement: "::after" });
+    playAnimation(document.querySelector(".Root__nav-bar"), thump, { duration: duration, pseudoElement: "::before" });
+    playAnimation(document.querySelector(".Root__now-playing-bar"), thump, { duration: duration, pseudoElement: "::before" });
+    playAnimation(document.querySelector(".Root__now-playing-bar"), [
+      { opacity: 0.35 + 0.5 * power }, { opacity: 0.12 }
+    ], { duration: duration, pseudoElement: "::after" });
+    playAnimation(document.querySelector('[data-testid="control-button-playpause"]'),
+      [{ scale: 1 + 0.14 * power }, { scale: 1 }], { duration: duration });
+
+    // A synchronized pulse on the Hub's own large star, without filter blur.
     var hubStar = hub.querySelector(".il-hub-star");
     if (hard && hubStar && hubVisible()) {
       playAnimation(hubStar, [
-        { transform: "translate3d(0,0,0) scale(1)" },
-        { transform: "translate3d(0,0,0) scale(1.035)", offset: 0.18 },
-        { transform: "translate3d(0,0,0) scale(1)" }
-      ], { duration: duration, easing: ease, fill: "none" });
+        { scale: 1, opacity: 0.14 },
+        { scale: 1.08, opacity: 0.34, offset: 0.14 },
+        { scale: 1.025, opacity: 0.2, offset: 0.55 },
+        { scale: 1, opacity: 0.14 }
+      ], { duration: duration, easing: ease, composite: "replace" });
     }
 
-    // Pulse only the player's existing overlay layer; the player layout never moves.
+    // The full fixed player dock gets a clearly visible but restrained double
+    // kick. Hard Hit is an explicit opt-in; even with OS reduced-motion enabled
+    // we retain a minimal 1px feedback rather than silently disabling the hit.
     var playerBar = document.querySelector(".Root__now-playing-bar");
-    if (playerBar) {
+    if (hard && playerBar) {
+      var reduceMotion = false;
+      try { reduceMotion = !!window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* unavailable */ }
+      var kick = reduceMotion ? 1.0 : Math.min(3.0, 1.65 + power * 0.9);
+      var side = reduceMotion ? 0.35 : Math.min(1.25, 0.35 + power * 0.55);
       playAnimation(playerBar, [
-        { opacity: 0.62 },
-        { opacity: hard ? 1 : 0.84, offset: 0.16 },
-        { opacity: 0.62 }
-      ], { duration: duration, easing: ease, pseudoElement: "::before", fill: "none" });
+        { transform: "translate3d(0,0,0)" },
+        { transform: "translate3d(0," + (-kick).toFixed(2) + "px,0)", offset: 0.16 },
+        { transform: "translate3d(" + side.toFixed(2) + "px," + (kick * 0.22).toFixed(2) + "px,0)", offset: 0.34 },
+        { transform: "translate3d(" + (-side * 0.72).toFixed(2) + "px,0,0)", offset: 0.56 },
+        { transform: "translate3d(0,0,0)" }
+      ], { duration: reduceMotion ? 150 : 205, easing: ease, composite: "replace" });
+
+      // Flash the dock's existing light overlay by opacity only; no animated
+      // box-shadow/filter and no layout reads.
+      playAnimation(playerBar, [
+        { opacity: 0.10 },
+        { opacity: 0.34, offset: 0.16 },
+        { opacity: 0.16, offset: 0.54 },
+        { opacity: 0.10 }
+      ], { duration: duration, easing: ease, pseudoElement: "::after", composite: "replace" });
     }
 
-    // Album art gets a restrained compositor-only scale, with no animated shadow.
-    var cover = hard ? document.getElementById("il-cover") : null;
-    if (cover && hubVisible()) {
+    // The playing Star button in the dock also receives a compact light pulse.
+    if (hard) {
+      var playButton = document.querySelector('.Root__now-playing-bar [data-testid="control-button-playpause"][aria-label="Pause"], .Root__now-playing-bar button[aria-label="Pause"]');
+      if (playButton) {
+        playAnimation(playButton, [
+          { scale: 1, opacity: 1 },
+          { scale: 1.13, opacity: 1, offset: 0.16 },
+          { scale: 1.025, opacity: 0.94, offset: 0.58 },
+          { scale: 1, opacity: 1 }
+        ], { duration: Math.min(320, duration), easing: ease, composite: "replace" });
+      }
+    }
+
+    // Artwork gets a small lift only while the Hub is open (never the whole page).
+    var cover = hard && hubVisible() ? document.getElementById("il-cover") : null;
+    if (cover) {
       playAnimation(cover, [
-        { transform: "translate3d(0,0,0) scale(1)" },
-        { transform: "translate3d(0,0,0) scale(1.025)", offset: 0.18 },
-        { transform: "translate3d(0,0,0) scale(1)" }
-      ], { duration: duration, easing: ease, fill: "none" });
+        { scale: 1 },
+        { scale: 1.035, offset: 0.16 },
+        { scale: 1 }
+      ], { duration: duration, easing: ease, composite: "replace" });
     }
   }
 
@@ -832,7 +950,13 @@
       setTimeout(function () {
         syncSpeed();
         updateHub();
-        if (isPlaying()) startSongLoop(); else stopSongLoop();
+        if (isPlaying()) {
+          if (!song.hits.length) loadSong(true);
+          else startSongLoop();
+        } else {
+          stopSongLoop();
+          clearSongRetry();
+        }
       }, 60);
     }
   };
@@ -854,7 +978,8 @@
     delete root.dataset.ilAppHidden;
     syncSpeed();
     if (hubVisible()) startHubLoop();
-    startSongLoop();
+    if (isPlaying() && settings.bass && !song.hits.length) loadSong(true);
+    else startSongLoop();
   }
   function onVisibilityChange() { setAppVisible(!document.hidden); }
   function onPageHide() { setAppVisible(false); }
@@ -931,7 +1056,24 @@
     bassMap: bassMap,
     toggle: activate,
     hub: function (open) { toggleHub(open); },
-    status: function () { return Object.assign({}, settings, { hits: song.hits.length, hub: hubVisible() }); },
+    status: function () {
+      return Object.assign({}, settings, {
+        hits: song.hits.length,
+        hub: hubVisible(),
+        track: song.uri,
+        playing: isPlaying(),
+        ready: ready,
+        appVisible: appVisible && !document.hidden,
+        metadataAvailable: !!metadata(),
+        waveAvailable: waveCache.has(song.uri),
+        starTargetFound: !!mainView(),
+        starAnimation: mainView() ? getComputedStyle(mainView(), "::before").animationName : "no-main-view",
+        starPlayState: mainView() ? getComputedStyle(mainView(), "::before").animationPlayState : "no-main-view",
+        playerBarFound: !!document.querySelector(".Root__now-playing-bar")
+      });
+    },
+    testImpact: function () { slam({ power: 1, length: 260 }); },
+    retryBass: function () { loadSong(true); },
     destroy: function () {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keydown", onKeyDown);
@@ -944,6 +1086,7 @@
       running = [];
       cancelAnimationFrame(songRaf);
       cancelAnimationFrame(hubRaf);
+      clearSongRetry();
       openerTimers.forEach(clearTimeout);
       [help, hub, brand, document.getElementById("il-intro")].forEach(function (n) { if (n) n.remove(); });
       document.body.classList.remove("il-help-open", "il-hub-open");

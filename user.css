@@ -2447,3 +2447,84 @@ html[data-il-hard-hit="on"] .Root__now-playing-bar [data-testid="control-button-
   filter: none !important;
   animation: il-star-breathe-lite 2.4s ease-in-out infinite !important;
 }
+
+
+/* ===== Hard Hit Mode: subtle bottom-dock kick =====
+   Only the fixed player dock is promoted for its short transform animation.
+   No layout properties, filters, or scrollable surfaces are animated. */
+html[data-il-hard-hit="on"] .Root__now-playing-bar {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-il-hard-hit="on"] .Root__now-playing-bar {
+    will-change: auto;
+  }
+}
+
+
+/* ===== Restored Star Motion + Hard Hit Impact (repair pass) ===== */
+/* Rotation owns transform; hit pulses use independent opacity/scale properties. */
+html[data-il-star="on"][data-il-spin="on"] .Root__main-view::before,
+html[data-il-star="on"][data-il-spin="on"] .Root__nav-bar::before {
+  animation-name: il-spin !important;
+  animation-duration: var(--il-spin-time, 54s) !important;
+  animation-timing-function: linear !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+  transform-origin: 50% 50% !important;
+  backface-visibility: hidden;
+}
+html[data-il-spin="off"] .Root__main-view::before,
+html[data-il-spin="off"] .Root__nav-bar::before,
+html[data-il-app-hidden="true"][data-il-spin="on"] .Root__main-view::before,
+html[data-il-app-hidden="true"][data-il-spin="on"] .Root__nav-bar::before {
+  animation-play-state: paused !important;
+}
+
+/* An explicit in-theme Star Spin toggle takes precedence over OS-level
+   decorative-motion reduction; hidden Spotify windows are still paused above. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-il-star="on"][data-il-spin="on"]:not([data-il-app-hidden="true"]) .Root__main-view::before,
+  html[data-il-star="on"][data-il-spin="on"]:not([data-il-app-hidden="true"]) .Root__nav-bar::before {
+    animation-name: il-spin !important;
+    animation-duration: var(--il-spin-time, 54s) !important;
+    animation-timing-function: linear !important;
+    animation-iteration-count: infinite !important;
+    animation-play-state: running !important;
+  }
+}
+
+/* Keep the player dock on a compositor layer for its small per-beat kick. */
+html[data-il-hard-hit="on"] .Root__now-playing-bar {
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+
+/* ===== Playback recovery: CSS-owned Star rotation + resilient state =====
+   The main watermark's spin must not depend on querying/pause-controlling
+   CSSAnimation objects from JavaScript. JS only adjusts this duration token;
+   these rules own visibility, rotation, and the explicit spin toggle. */
+html[data-il-star="on"] .Root__main-view::before,
+html[data-il-star="on"] .Root__nav-bar::before {
+  display: block !important;
+}
+html[data-il-star="on"][data-il-spin="on"] .Root__main-view::before,
+html[data-il-star="on"][data-il-spin="on"] .Root__nav-bar::before {
+  animation: il-spin var(--il-spin-duration, 54s) linear infinite !important;
+  animation-play-state: running !important;
+  transform-origin: 50% 50% !important;
+  backface-visibility: hidden !important;
+  filter: none !important;
+}
+html[data-il-star="on"][data-il-spin="off"] .Root__main-view::before,
+html[data-il-star="on"][data-il-spin="off"] .Root__nav-bar::before,
+html[data-il-app-hidden="true"] .Root__main-view::before,
+html[data-il-app-hidden="true"] .Root__nav-bar::before {
+  animation-play-state: paused !important;
+}
+html[data-il-star="off"] .Root__main-view::before,
+html[data-il-star="off"] .Root__nav-bar::before {
+  display: none !important;
+}
