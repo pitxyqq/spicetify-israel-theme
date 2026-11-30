@@ -1,9 +1,18 @@
 {
   "name": "Israel Custom",
-  "description": "Local Israeli flag-inspired Spotify skin: gold accents, a spinning Star of David, bass-reactive pulses, a startup intro and the Israel Hub dashboard, opened from the star in the top bar.",
+  "description": "Complete Israel-inspired Spotify interface redesign with a Star of David playback identity, bass-reactive lighting, an optional performance-tuned Hard Hit Mode, and the Israel Hub listening command center.",
   "preview": "preview.svg",
   "usercss": "user.css",
   "schemes": "color.ini",
   "readme": "README.md",
-  "tags": ["dark", "gold", "blue", "israel", "animated", "local"]
+  "tags": [
+    "dark",
+    "blue",
+    "white",
+    "gold",
+    "israel",
+    "redesigned",
+    "animated",
+    "local"
+  ]
 }

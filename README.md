@@ -1,8 +1,10 @@
 # Israel Custom (`israel-custom`)
 
-A local Spicetify theme: gold stripes, a slowly spinning Star of David behind
-the main view, a drawn-star intro at startup, bass-reactive pulses, and the
-Israel Hub dashboard.
+A full Spicetify interface redesign inspired by Israel: deep navy surfaces,
+flag-blue and white lighting, restrained Jerusalem-gold detailing, a custom
+Star of David playback identity, bass-reactive motion, and the Israel Hub
+listening command center. The redesign restyles navigation, search, cards,
+track lists, buttons, dialogs, player controls, and the Now Playing view.
 
 ## Install
 
@@ -15,29 +17,43 @@ spicetify apply
 ```
 
 Both `user.css` and `theme.js` load locally. No CDN, no separate extension.
-Built-in schemes: `base` (Gold), `blue`, `ivory`. Every colour, including Spotify's own native ones, follows the active palette.
+Built-in schemes: `base` (Flag Blue), `blue`, `gold`, `ivory`. The default look is
+blue and white; Jerusalem Gold and Desert Ivory remain available from the Israel Hub. Native
+Spotify surfaces and custom controls follow the active palette.
 
 The player-bar and Israel Hub play controls use a custom state-aware Star of David: filled and softly pulsing while music plays, outlined while paused. Spotify’s oversized playlist/album page-header Play button is hidden so it cannot cover the Israel-themed control.
 
 ## Israel Hub
 
-The **star button in Spotify's top bar** is the only thing that opens the hub.
+The **star button in Spotify's top bar** opens the hub.
 (If that button can't be found, the "ISRAEL" chip in the top bar becomes a
 fallback opener so the hub is never unreachable.)
 
 The hub has working transport (play/pause, previous, next, shuffle, repeat,
 like, seek, volume), the current track, a waveform visualizer, palette swatches,
-scene toggles (star, bass hits, spin, visualizer), live sliders for the star and
-the bass reaction, and quick links to Home, Search and Liked Songs. Its own star
-spins and pulses with the bass too.
+scene toggles (star, bass hits, spin, visualizer, Hard Hit Mode), live sliders
+for the star and the bass reaction, and quick links to Home, Search and Liked
+Songs. Its own star spins and pulses with the bass too.
+
+**Hard Hit Mode** is an optional, saved toggle and is off by default. When on,
+each mapped bass hit drives a stronger flash across the main view, navigation,
+player dock, track artwork and Star of David. The large Star of David brightens without interrupting its rotation, the Hub star
+and album artwork receive a restrained scale pulse, and the player overlay gets
+a short light flash. It deliberately avoids shaking the full Spotify window so
+scrolling and pointer movement stay responsive. The waveform stays bright and the idle playback star uses a lightweight
+opacity/scale pulse. It requires the regular **Bass hits** toggle to be on
+and changes visuals only, never audio volume or Spotify playback. The motion is
+damped, limited to each beat, and respects reduced-motion settings. Toggle it in
+the Israel Hub, or press `Alt` + `Shift` + `B`.
 
 ## Shortcuts
 
 | Keys | Action |
 | --- | --- |
 | `Alt` + `I` | Toggle the Star of David |
-| `Alt` + `P` | Cycle Gold / Blue / Ivory |
+| `Alt` + `P` | Cycle Flag Blue / Jerusalem Gold / Desert Ivory |
 | `Alt` + `B` | Toggle bass hits |
+| `Alt` + `Shift` + `B` | Toggle Hard Hit Mode |
 | `Alt` + `S` | Pause or resume the star spin |
 | `Alt` + `H` | Open the help panel |
 | `Esc` | Close the topmost panel |
@@ -47,16 +63,31 @@ spins and pulses with the bass too.
 Settings save themselves (key `israel-custom:settings:v1`); the help panel has a
 one-click reset.
 
-## Motion
+## Visual redesign
 
-The star spin and the intro **always play**, even if Windows has animation
-effects turned off. The earlier version obeyed the system "reduce motion"
-setting, which froze the spin and skipped the intro.
+The interface uses a coordinated navy / flag-blue / white visual system with
+soft glass panels, crisp flag-line details, more deliberate typography, custom
+button states, active navigation rails, framed artwork, upgraded menus, and a
+redesigned player dock. Jerusalem-gold and Ivory remain selectable palettes.
+The theme changes the appearance of Spotify while leaving Spotify in charge of
+playback, navigation, queues, playlists, and account data.
+
+## Motion and performance
+
+The main Star of David uses a compositor-friendly transform rotation designed
+to follow the display refresh rate, with its filter glow removed to avoid large
+repaint costs. Bass-hit detection runs only while music is playing and mapped
+hits are available; the Hub visualizer draws at a capped 30 frames per second
+with no per-bar blur. Hard Hit pulses animate opacity and small transforms only;
+they do not shake the full Spotify window or animate filters and box-shadows.
+Backdrop blur is also reduced to keep pointer movement and scrolling responsive.
+When Spotify is minimized or its document becomes hidden, theme animation loops
+stop and custom star animations pause, then resume when the window becomes visible again. These effects are decorative; all
+standard Spotify controls remain functional.
 
 ## Tweak it
 
-`user.css` starts with the visual tokens (`--il-star-opacity`, `--il-star-size`,
-`--il-spin-time`). `theme.js` starts with the behaviour defaults:
+`user.css` contains the complete skin and interface refresh, beginning with the visual tokens (`--il-star-opacity`, `--il-star-size`, `--il-spin-time`). `theme.js` starts with the behaviour defaults:
 
 ```js
 strict: 0.5,       // bass filter: lower = more hits
@@ -69,9 +100,9 @@ pausedSpeed: 0.2   // spin speed while paused
 
 | File | Purpose |
 | --- | --- |
-| `user.css` | Skin, star, intro and hub styling |
+| `user.css` | Complete interface skin, controls, star, intro and hub styling |
 | `theme.js` | Hub, top-bar star, visualizer, shortcuts, intro, bass engine |
-| `color.ini` | Three colour schemes |
+| `color.ini` | Flag Blue, Jerusalem Gold and Desert Ivory schemes |
 | `manifest.json` | Theme metadata |
 | `preview.svg` | Preview artwork |
 

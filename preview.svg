@@ -1,115 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="Israel Custom Spotify theme preview">
   <defs>
-    <linearGradient id="stripe" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e8b923"/><stop offset="0.5" stop-color="#ffd54a"/><stop offset="1" stop-color="#e8b923"/>
-    </linearGradient>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#241905"/><stop offset="1" stop-color="#0d0902"/>
-    </linearGradient>
-    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2e210a"/><stop offset="1" stop-color="#100b03"/>
-    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a1c39"/><stop offset="1" stop-color="#030916"/></linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#132a4d"/><stop offset="1" stop-color="#08152b"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b8d7ff"/><stop offset=".48" stop-color="#4e91ff"/><stop offset="1" stop-color="#2364d8"/></linearGradient>
+    <linearGradient id="flag" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#286fe5"/><stop offset=".5" stop-color="#eaf3ff"/><stop offset="1" stop-color="#286fe5"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="shadow"><feDropShadow dx="0" dy="12" stdDeviation="15" flood-color="#000" flood-opacity=".42"/></filter>
   </defs>
-
-  <rect width="1200" height="700" rx="28" fill="#0b0803"/>
-  <rect y="42" width="1200" height="10" fill="url(#stripe)"/>
-  <rect y="648" width="1200" height="10" fill="url(#stripe)"/>
-
-  <rect x="36" y="70" width="198" height="556" rx="18" fill="#140e03" stroke="#4d3912"/>
-  <rect x="254" y="70" width="910" height="556" rx="18" fill="url(#bg)" stroke="#4d3912"/>
-
-  <text x="66" y="120" fill="#ffd54a" font-family="Arial,sans-serif" font-size="23" font-weight="700" letter-spacing="2">ISRAEL</text>
-  <text x="66" y="142" fill="#a98d4a" font-family="Arial,sans-serif" font-size="11" letter-spacing="3">GOLD EDITION</text>
-  <g stroke="#e8b923" stroke-width="2" opacity="0.75">
-    <path d="M66 180h138M66 222h120M66 264h132M66 306h104"/>
+  <rect width="1200" height="700" rx="28" fill="#020712"/>
+  <rect x="16" y="16" width="1168" height="668" rx="24" fill="url(#bg)" stroke="#294d83"/>
+  <rect x="16" y="16" width="1168" height="4" rx="2" fill="url(#flag)"/>
+  <rect x="16" y="680" width="1168" height="4" rx="2" fill="url(#flag)"/>
+  <!-- Sidebar -->
+  <rect x="30" y="34" width="220" height="574" rx="20" fill="#061329" stroke="#203e6b"/>
+  <g transform="translate(60 73)"><g fill="none" stroke="#a9ceff" stroke-width="5" filter="url(#glow)"><path d="M0-19 16 9H-16Z"/><path d="M0 19 16-9H-16Z"/></g><text x="34" y="-3" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="17" font-weight="800" letter-spacing="3">ISRAEL</text><text x="34" y="14" fill="#7ea9e7" font-family="Arial,sans-serif" font-size="8" letter-spacing="2.5">CUSTOM SOUND SYSTEM</text></g>
+  <g font-family="Arial,sans-serif" font-size="13" fill="#a8c5ed">
+    <rect x="45" y="112" width="190" height="38" rx="11" fill="#153d78" stroke="#548fe8"/><rect x="45" y="112" width="3" height="38" rx="2" fill="#a9ceff"/><text x="66" y="136" fill="#eaf2ff" font-weight="700">⌂   Home</text>
+    <text x="66" y="184">⌕   Search</text><text x="66" y="226">▤   Your Library</text>
+    <text x="56" y="282" fill="#a9ceff" font-size="10" font-weight="700" letter-spacing="2">YOUR COLLECTION</text>
+    <rect x="48" y="300" width="30" height="30" rx="7" fill="#1e4a86"/><path d="M57 315h12m-6-6v12" stroke="#b8d7ff" stroke-width="2"/><text x="88" y="320">Create playlist</text>
+    <rect x="48" y="344" width="30" height="30" rx="7" fill="#2a4d83"/><path d="M55 359q8-11 16 0q-8 12-16 0" fill="none" stroke="#b8d7ff" stroke-width="2"/><text x="88" y="364">Liked songs</text>
+    <text x="56" y="420" fill="#6f93c7" font-size="11">Daily Mix 01</text><text x="56" y="454" fill="#6f93c7" font-size="11">Israeli Classics</text><text x="56" y="488" fill="#6f93c7" font-size="11">Night Drive</text>
   </g>
-  <g fill="#2e210a" stroke="#e8b923" stroke-width="1.5">
-    <circle cx="80" cy="180" r="7"/><circle cx="80" cy="222" r="7"/><circle cx="80" cy="264" r="7"/><circle cx="80" cy="306" r="7"/>
+  <rect x="45" y="548" width="190" height="42" rx="12" fill="#0c2040" stroke="#3b72c7"/>
+  <g transform="translate(67 569)" fill="none" stroke="#b8d7ff" stroke-width="3"><path d="M0-9 8 5H-8Z"/><path d="M0 9 8-5H-8Z"/></g><text x="86" y="573" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="12" font-weight="700">ISRAEL HUB</text>
+  <!-- Main content -->
+  <rect x="265" y="34" width="919" height="574" rx="20" fill="url(#panel)" stroke="#234471"/>
+  <rect x="265" y="34" width="919" height="62" rx="20" fill="#0b1c36"/>
+  <circle cx="300" cy="65" r="15" fill="#102a4b" stroke="#305c99"/><path d="M295 59l11 6-11 6" fill="none" stroke="#b8d7ff" stroke-width="2"/>
+  <rect x="337" y="46" width="330" height="38" rx="12" fill="#061329" stroke="#294d83"/><text x="358" y="70" fill="#83a8d7" font-family="Arial,sans-serif" font-size="12">⌕   What do you want to hear?</text>
+  <rect x="1048" y="48" width="110" height="34" rx="11" fill="#12315b" stroke="#3769ad"/><text x="1103" y="70" text-anchor="middle" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="11" font-weight="700">PROFILE  ◉</text>
+  <text x="302" y="145" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="27" font-weight="800">Good evening</text>
+  <text x="302" y="168" fill="#89a9d6" font-family="Arial,sans-serif" font-size="11" letter-spacing="2">YOUR SOUNDTRACK · CURATED FOR YOU</text>
+  <!-- Shortcut cards -->
+  <g filter="url(#shadow)">
+    <rect x="302" y="190" width="260" height="86" rx="14" fill="#10284a" stroke="#294d83"/><rect x="574" y="190" width="260" height="86" rx="14" fill="#10284a" stroke="#294d83"/><rect x="846" y="190" width="300" height="86" rx="14" fill="#10284a" stroke="#294d83"/>
   </g>
-  <rect x="60" y="566" width="150" height="38" rx="10" fill="#3a2a0d" stroke="#e8b923" stroke-width="2"/>
-  <g fill="none" stroke="#ffd54a" stroke-width="8" transform="translate(80 585)">
-    <path d="M0-11 9 6H-9Z"/><path d="M0 11 9-6H-9Z"/>
+  <rect x="315" y="203" width="60" height="60" rx="10" fill="#183f75"/><g transform="translate(345 233)" fill="none" stroke="#b8d7ff" stroke-width="3"><path d="M0-18 15 9H-15Z"/><path d="M0 18 15-9H-15Z"/></g><text x="391" y="228" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="13" font-weight="700">Israel Radio</text><text x="391" y="247" fill="#86a7d6" font-family="Arial,sans-serif" font-size="10">Your daily sound</text>
+  <rect x="587" y="203" width="60" height="60" rx="10" fill="#234b7d"/><path d="M604 216h25v33h-25z" fill="none" stroke="#c5ddff" stroke-width="2"/><path d="M608 224h17m-17 7h17m-17 7h12" stroke="#c5ddff" stroke-width="2"/><text x="663" y="228" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="13" font-weight="700">Blue Horizon</text><text x="663" y="247" fill="#86a7d6" font-family="Arial,sans-serif" font-size="10">The latest discoveries</text>
+  <rect x="859" y="203" width="60" height="60" rx="10" fill="#2d4d70"/><path d="M875 219h28v28h-28z" fill="#a9ceff" opacity=".8"/><path d="M881 225h16v16h-16z" fill="#14335a"/><text x="935" y="228" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="13" font-weight="700">Jerusalem Nights</text><text x="935" y="247" fill="#86a7d6" font-family="Arial,sans-serif" font-size="10">A little atmosphere</text>
+  <text x="302" y="326" fill="#dbeaff" font-family="Arial,sans-serif" font-size="17" font-weight="700">Made for this moment</text><text x="1147" y="326" fill="#82a6d9" font-family="Arial,sans-serif" font-size="10" text-anchor="end" letter-spacing="1">SHOW ALL</text>
+  <!-- Album cards -->
+  <g filter="url(#shadow)">
+    <rect x="302" y="347" width="154" height="194" rx="15" fill="#0b1e3b" stroke="#234471"/><rect x="472" y="347" width="154" height="194" rx="15" fill="#0b1e3b" stroke="#234471"/><rect x="642" y="347" width="154" height="194" rx="15" fill="#0b1e3b" stroke="#234471"/><rect x="812" y="347" width="154" height="194" rx="15" fill="#0b1e3b" stroke="#234471"/><rect x="982" y="347" width="164" height="194" rx="15" fill="#0b1e3b" stroke="#234471"/>
   </g>
-  <text x="112" y="590" fill="#ffd54a" font-family="Arial,sans-serif" font-size="12" font-weight="700">Israel Hub</text>
-
-  <!-- Hub window -->
-  <rect x="300" y="96" width="780" height="504" rx="22" fill="url(#panel)" stroke="#e8b923" stroke-width="2"/>
-  <rect x="300" y="160" width="780" height="2" fill="#4d3912"/>
-  <g fill="none" stroke="#ffd54a" stroke-width="9" transform="translate(340 128)">
-    <path d="M0-15 13 8H-13Z"/><path d="M0 15 13-8H-13Z"/>
-  </g>
-  <text x="374" y="123" fill="#ffd54a" font-family="Arial,sans-serif" font-size="19" font-weight="700">Israel Hub</text>
-  <text x="374" y="141" fill="#b99c51" font-family="Arial,sans-serif" font-size="11">Gold Edition · your Spotify, your skin</text>
-  <text x="1046" y="130" fill="#ffd54a" font-family="Arial,sans-serif" font-size="20" text-anchor="end">×</text>
-
-  <!-- Stage -->
-  <g opacity="0.18" fill="none" stroke="#ffd54a" stroke-width="8" transform="translate(520 330) scale(1.15)">
-    <path d="M0-80 69.3 40H-69.3Z"/><path d="M0 80 69.3-40H-69.3Z"/>
-  </g>
-  <rect x="472" y="202" width="124" height="124" rx="12" fill="#30240d" stroke="#e8b923" stroke-width="3"/>
-  <g fill="none" stroke="#ffd54a" stroke-width="7" transform="translate(534 264)">
-    <path d="M0-26 22 13H-22Z"/><path d="M0 26 22-13H-22Z"/>
-  </g>
-  <g fill="#ffd54a" opacity="0.9">
-    <rect x="446" y="404" width="5" height="26" rx="2"/><rect x="456" y="394" width="5" height="36" rx="2"/>
-    <rect x="466" y="382" width="5" height="48" rx="2"/><rect x="476" y="398" width="5" height="32" rx="2"/>
-    <rect x="486" y="372" width="5" height="58" rx="2"/><rect x="496" y="390" width="5" height="40" rx="2"/>
-    <rect x="506" y="378" width="5" height="52" rx="2"/><rect x="516" y="400" width="5" height="30" rx="2"/>
-    <rect x="526" y="368" width="5" height="62" rx="2"/><rect x="536" y="386" width="5" height="44" rx="2"/>
-    <rect x="546" y="376" width="5" height="54" rx="2"/><rect x="556" y="396" width="5" height="34" rx="2"/>
-    <rect x="566" y="384" width="5" height="46" rx="2"/><rect x="576" y="402" width="5" height="28" rx="2"/>
-    <rect x="586" y="370" width="5" height="60" rx="2"/><rect x="596" y="392" width="5" height="38" rx="2"/>
-  </g>
-  <text x="534" y="352" fill="#fff8e1" font-family="Arial,sans-serif" font-size="14" font-weight="700" text-anchor="middle">Track name</text>
-  <text x="534" y="366" fill="#e6cf96" font-family="Arial,sans-serif" font-size="11" text-anchor="middle">Artist</text>
-  <g transform="translate(534 458)">
-    <circle cx="-72" r="15" fill="#2e210a" stroke="#e8b923"/><circle cx="-36" r="15" fill="#2e210a" stroke="#e8b923"/>
-    <circle cy="0" r="24" fill="#e8b923"/><circle cx="36" r="15" fill="#2e210a" stroke="#e8b923"/>
-    <circle cx="72" r="15" fill="#2e210a" stroke="#e8b923"/>
-    <path d="M-8-8 9 0-8 8Z" fill="#171003" transform="translate(0 0)"/>
-    <path d="M-78-5 78-5" stroke="#4d3912" stroke-width="3"/>
-    <path d="M-78-5 -18-5" stroke="#ffd54a" stroke-width="3"/>
-  </g>
-  <rect x="450" y="506" width="168" height="5" rx="2" fill="#2e210a"/>
-  <rect x="450" y="506" width="70" height="5" rx="2" fill="#ffd54a"/>
-  <text x="450" y="528" fill="#e6cf96" font-family="Arial,sans-serif" font-size="10">1:12</text>
-  <text x="618" y="528" fill="#e6cf96" font-family="Arial,sans-serif" font-size="10" text-anchor="end">3:48</text>
-
-  <!-- Settings column -->
-  <line x1="700" y1="180" x2="700" y2="572" stroke="#4d3912"/>
-  <text x="726" y="196" fill="#e8b923" font-family="Arial,sans-serif" font-size="10" letter-spacing="2">PALETTE</text>
   <g>
-    <circle cx="748" cy="222" r="16" fill="#e8b923" stroke="#ffe9a3" stroke-width="2"/>
-    <circle cx="798" cy="222" r="16" fill="#3c7df0"/>
-    <circle cx="848" cy="222" r="16" fill="#e6dcc4"/>
-    <text x="748" y="254" fill="#fff8e1" font-family="Arial,sans-serif" font-size="9" text-anchor="middle">Gold</text>
-    <text x="798" y="254" fill="#b99c51" font-family="Arial,sans-serif" font-size="9" text-anchor="middle">Blue</text>
-    <text x="848" y="254" fill="#b99c51" font-family="Arial,sans-serif" font-size="9" text-anchor="middle">Ivory</text>
+    <rect x="314" y="359" width="130" height="112" rx="10" fill="#163f79"/><circle cx="379" cy="415" r="37" fill="#0d2b58" stroke="#a9ceff" stroke-width="2"/><g transform="translate(379 415)" fill="none" stroke="#d7eaff" stroke-width="4"><path d="M0-27 23 13H-23Z"/><path d="M0 27 23-13H-23Z"/></g>
+    <rect x="484" y="359" width="130" height="112" rx="10" fill="#234d77"/><path d="M484 435l65-76 65 76v36H484Z" fill="#15375f"/><circle cx="549" cy="405" r="20" fill="#a9ceff" opacity=".75"/>
+    <rect x="654" y="359" width="130" height="112" rx="10" fill="#183c70"/><path d="M672 446q40-86 94 0" fill="none" stroke="#cde2ff" stroke-width="7"/><path d="M654 456h130" stroke="#6fa0e4" stroke-width="2"/>
+    <rect x="824" y="359" width="130" height="112" rx="10" fill="#173a69"/><circle cx="889" cy="415" r="40" fill="none" stroke="#a9ceff" stroke-width="3"/><path d="M889 375v80m-40-40h80" stroke="#a9ceff" stroke-width="2" opacity=".7"/>
+    <rect x="994" y="359" width="140" height="112" rx="10" fill="#102e5b"/><path d="M994 438l70-79 70 79" fill="none" stroke="#bad6ff" stroke-width="4"/><path d="M1010 447h108" stroke="#6f9cda" stroke-width="3"/>
   </g>
-  <text x="726" y="286" fill="#e8b923" font-family="Arial,sans-serif" font-size="10" letter-spacing="2">SCENE</text>
-  <g fill="#2e210a" stroke="#e8b923">
-    <rect x="726" y="298" width="98" height="28" rx="7"/><rect x="834" y="298" width="98" height="28" rx="7"/>
-    <rect x="726" y="334" width="98" height="28" rx="7"/><rect x="834" y="334" width="98" height="28" rx="7"/>
-  </g>
-  <g fill="#ffd54a">
-    <circle cx="806" cy="312" r="7"/><circle cx="914" cy="312" r="7"/>
-  </g>
-  <g fill="#6b5622">
-    <circle cx="806" cy="348" r="7"/><circle cx="914" cy="348" r="7"/>
-  </g>
-  <text x="726" y="388" fill="#e8b923" font-family="Arial,sans-serif" font-size="10" letter-spacing="2">TUNE THE STAR</text>
-  <g stroke="#e8b923" stroke-width="2">
-    <path d="M726 410h196M726 440h196M726 470h196M726 500h196"/>
-  </g>
-  <g stroke="#ffd54a" stroke-width="4" stroke-linecap="round">
-    <path d="M726 410h96M726 440h130M726 470h60M726 500h160"/>
-  </g>
-
-  <!-- Player strip -->
-  <g transform="translate(300 606)">
-    <circle r="12" fill="#ffd54a"/>
-    <rect x="24" y="-3" width="580" height="6" rx="3" fill="#4d3912"/>
-    <rect x="24" y="-3" width="220" height="6" rx="3" fill="#ffd54a"/>
-    <text x="620" y="5" fill="#a98d4a" font-family="Arial,sans-serif" font-size="11">Israel · custom interface</text>
-  </g>
+  <g font-family="Arial,sans-serif"><g fill="#eaf2ff" font-size="12" font-weight="700"><text x="315" y="497">The Blue Collection</text><text x="485" y="497">Desert Light</text><text x="655" y="497">Coastal Drive</text><text x="825" y="497">Star of David</text><text x="995" y="497">After Hours</text></g><g fill="#7899c9" font-size="10"><text x="315" y="516">Playlist · made for you</text><text x="485" y="516">Album · new discovery</text><text x="655" y="516">Mix · mellow energy</text><text x="825" y="516">Playlist · essentials</text><text x="995" y="516">Mix · late night</text></g></g>
+  <!-- Player dock -->
+  <rect x="30" y="620" width="1154" height="48" rx="15" fill="#07162c" stroke="#284b7d" filter="url(#shadow)"/>
+  <rect x="46" y="628" width="32" height="32" rx="7" fill="#1b467b"/><g transform="translate(62 644)" fill="none" stroke="#d9eaff" stroke-width="2"><path d="M0-10 9 5H-9Z"/><path d="M0 10 9-5H-9Z"/></g>
+  <text x="91" y="644" fill="#eaf2ff" font-family="Arial,sans-serif" font-size="11" font-weight="700">Blue on Blue</text><text x="91" y="657" fill="#82a6d9" font-family="Arial,sans-serif" font-size="9">The Israel Sessions</text>
+  <g transform="translate(598 644)" stroke="#a9ceff" fill="none" stroke-width="2"><path d="M-52-7l10 7-10 7m-6-14v14"/><path d="M-15-9 0 0-15 9Z" fill="#a9ceff"/><path d="M15-9 30 0 15 9Z"/><path d="M45-7l10 7-10 7m6-14v14"/></g>
+  <circle cx="598" cy="644" r="17" fill="none" stroke="#a9ceff" stroke-width="1" opacity=".3"/><g transform="translate(598 644)" fill="url(#blue)" filter="url(#glow)"><path d="M0-13 11 6H-11Z"/><path d="M0 13 11-6H-11Z"/></g>
+  <path d="M450 661h300" stroke="#234471" stroke-width="3" stroke-linecap="round"/><path d="M450 661h104" stroke="#a9ceff" stroke-width="3" stroke-linecap="round"/><circle cx="554" cy="661" r="4" fill="#eaf3ff"/>
+  <text x="820" y="648" fill="#7f9fca" font-family="Arial,sans-serif" font-size="10">QUEUE</text><text x="890" y="648" fill="#7f9fca" font-family="Arial,sans-serif" font-size="10">DEVICE</text><text x="972" y="648" fill="#7f9fca" font-family="Arial,sans-serif" font-size="10">VOLUME</text>
+  <rect x="1080" y="638" width="68" height="8" rx="4" fill="#234471"/><rect x="1080" y="638" width="44" height="8" rx="4" fill="#a9ceff"/>
 </svg>
