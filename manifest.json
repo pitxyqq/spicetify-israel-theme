@@ -1,18 +1,20 @@
+
 {
   "name": "Israel Custom",
-  "description": "Complete Israel-inspired Spotify interface redesign with a Star of David playback identity, bass-reactive lighting, an optional performance-tuned Hard Hit Mode, and the Israel Hub listening command center.",
+  "description": "Complete Israel-inspired Spotify redesign with bass-reactive lighting, Star of David playback identity and Hard Hit Mode.",
   "preview": "preview.svg",
   "usercss": "user.css",
   "schemes": "color.ini",
   "readme": "README.md",
+  "include": [
+    "https://pitxyqq.github.io/spicetify-israel-theme/theme.js"
+  ],
   "tags": [
     "dark",
     "blue",
     "white",
     "gold",
     "israel",
-    "redesigned",
-    "animated",
-    "local"
+    "animated"
   ]
 }
