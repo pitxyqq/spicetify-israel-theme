@@ -1,12 +1,12 @@
-/* Israel · Gold Edition — a complete Spotify skin
+/* Israel Custom — a complete Spotify skin
  *
  * Layout idea: the window is the flag. A bright stripe under the top bar, a
  * bright stripe above the player, and a slowly turning Star of David between
- * them behind all content. Everything else — sidebar, buttons, menus, cards,
- * lyrics, scrollbars — is painted in the same language.
+ * them behind all content. Everything else is painted in the same language.
  *
- * Quick tweaks live in :root. The corner dock can switch palette, star, spin
- * and bass hits at runtime (Alt+P / Alt+I / Alt+S / Alt+B).
+ * Every colour below comes from a palette token (gold, blue or ivory), including
+ * Spotify's own --spice-* variables, so switching palette in the hub recolours
+ * the whole client with nothing left over. Quick tweaks live in :root.
  */
 
 /* ---------- Tokens ---------- */
@@ -16,47 +16,217 @@
   --il-star-size: 78vmin;
   --il-stripe: 6px;
   --il-spin-time: 30s;
+  --il-gold: var(--il-accent); /* alias for older custom CSS */
+  --il-metal: var(--il-accent);
+  --il-radius: 12px;
+  --il-font: "Inter", "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, Arial, sans-serif;
 
+  --il-star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'%3E%3Cg fill='none' stroke='%23000' stroke-width='12'%3E%3Cpath d='M0-80 69.3 40H-69.3Z'/%3E%3Cpath d='M0 80 69.3-40H-69.3Z'/%3E%3C/g%3E%3C/svg%3E");
+  /* Six-pointed star used to shape the play buttons. */
+  --il-hexagram: polygon(50.00% 0.00%, 64.43% 25.00%, 93.30% 25.00%, 78.87% 50.00%, 93.30% 75.00%, 64.43% 75.00%, 50.00% 100.00%, 35.57% 75.00%, 6.70% 75.00%, 21.13% 50.00%, 6.70% 25.00%, 35.57% 25.00%);
+}
+
+/* Gold is the default; theme.js sets data-il-scheme to gold, blue or ivory. */
+:root,
+:root[data-il-scheme="gold"] {
   --il-accent: #e8b923;
+  --il-accent-rgb: 232, 185, 35;
   --il-bright: #ffd54a;
+  --il-bright-rgb: 255, 213, 74;
+  --il-hi: #ffe9a3;
+  --il-press: #d19f14;
   --il-deep: #3a2a0d;
+  --il-deep-rgb: 58, 42, 13;
   --il-stripe-color: #e8b923;
   --il-ink: #171003;
   --il-line: rgba(232, 185, 35, 0.42);
   --il-wash: rgba(232, 185, 35, 0.14);
-  --il-gold: var(--il-accent); /* alias for older custom CSS */
-  --il-metal: var(--il-accent);
-  --il-radius: 12px;
-  --il-font: "Segoe UI Variable", "Segoe UI", "David", Arial, sans-serif;
+  --il-text: #fff8e1;
+  --il-text-rgb: 255, 248, 225;
+  --il-text-muted: #e6cf96;
+  --il-text-faint: #b99c51;
+  --il-s0: #0d0902;
+  --il-s0-rgb: 13, 9, 2;
+  --il-s1: #171003;
+  --il-s1-rgb: 23, 16, 3;
+  --il-s2: #1b1408;
+  --il-s3: #2e210a;
+  --il-s3-rgb: 46, 33, 10;
 
-  --il-star-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-100 -100 200 200'%3E%3Cg fill='none' stroke='%23000' stroke-width='12'%3E%3Cpath d='M0-80 69.3 40H-69.3Z'/%3E%3Cpath d='M0 80 69.3-40H-69.3Z'/%3E%3C/g%3E%3C/svg%3E");
+  /* Spotify's own palette variables, so native surfaces and text follow the scheme too. */
+  --spice-text: #FFF8E1 !important;
+  --spice-rgb-text: 255, 248, 225 !important;
+  --spice-subtext: #E6CF96 !important;
+  --spice-rgb-subtext: 230, 207, 150 !important;
+  --spice-main: #171003 !important;
+  --spice-rgb-main: 23, 16, 3 !important;
+  --spice-main-elevated: #2E210A !important;
+  --spice-rgb-main-elevated: 46, 33, 10 !important;
+  --spice-highlight: #3A2A0D !important;
+  --spice-rgb-highlight: 58, 42, 13 !important;
+  --spice-highlight-elevated: #4D3912 !important;
+  --spice-rgb-highlight-elevated: 77, 57, 18 !important;
+  --spice-sidebar: #0D0902 !important;
+  --spice-rgb-sidebar: 13, 9, 2 !important;
+  --spice-player: #1F1606 !important;
+  --spice-rgb-player: 31, 22, 6 !important;
+  --spice-card: #2E210A !important;
+  --spice-rgb-card: 46, 33, 10 !important;
+  --spice-shadow: #000000 !important;
+  --spice-rgb-shadow: 0, 0, 0 !important;
+  --spice-selected-row: #E6CF96 !important;
+  --spice-rgb-selected-row: 230, 207, 150 !important;
+  --spice-button: #E8B923 !important;
+  --spice-rgb-button: 232, 185, 35 !important;
+  --spice-button-active: #FFD54A !important;
+  --spice-rgb-button-active: 255, 213, 74 !important;
+  --spice-button-disabled: #6B5622 !important;
+  --spice-rgb-button-disabled: 107, 86, 34 !important;
+  --spice-tab-active: #4D3912 !important;
+  --spice-rgb-tab-active: 77, 57, 18 !important;
+  --spice-notification: #4D3912 !important;
+  --spice-rgb-notification: 77, 57, 18 !important;
+  --spice-notification-error: #B3261E !important;
+  --spice-rgb-notification-error: 179, 38, 30 !important;
+  --spice-misc: #E8B923 !important;
+  --spice-rgb-misc: 232, 185, 35 !important;
 }
 
 :root[data-il-scheme="blue"] {
   --il-accent: #3c7df0;
+  --il-accent-rgb: 60, 125, 240;
   --il-bright: #a9ceff;
+  --il-bright-rgb: 169, 206, 255;
+  --il-hi: #d3e5ff;
+  --il-press: #2a63c8;
   --il-deep: #102a63;
+  --il-deep-rgb: 16, 42, 99;
   --il-stripe-color: #2f6fe4;
   --il-ink: #020a1c;
   --il-line: rgba(120, 175, 255, 0.44);
   --il-wash: rgba(90, 150, 255, 0.16);
+  --il-text: #e6f0ff;
+  --il-text-rgb: 230, 240, 255;
+  --il-text-muted: #a9c6ee;
+  --il-text-faint: #7f9bcb;
+  --il-s0: #010713;
+  --il-s0-rgb: 1, 7, 19;
+  --il-s1: #030b1c;
+  --il-s1-rgb: 3, 11, 28;
+  --il-s2: #07122a;
+  --il-s3: #0a1a3a;
+  --il-s3-rgb: 10, 26, 58;
+
+  /* Spotify's own palette variables, so native surfaces and text follow the scheme too. */
+  --spice-text: #E6F0FF !important;
+  --spice-rgb-text: 230, 240, 255 !important;
+  --spice-subtext: #A9C6EE !important;
+  --spice-rgb-subtext: 169, 198, 238 !important;
+  --spice-main: #030B1C !important;
+  --spice-rgb-main: 3, 11, 28 !important;
+  --spice-main-elevated: #0A1A3A !important;
+  --spice-rgb-main-elevated: 10, 26, 58 !important;
+  --spice-highlight: #102A63 !important;
+  --spice-rgb-highlight: 16, 42, 99 !important;
+  --spice-highlight-elevated: #173A84 !important;
+  --spice-rgb-highlight-elevated: 23, 58, 132 !important;
+  --spice-sidebar: #010713 !important;
+  --spice-rgb-sidebar: 1, 7, 19 !important;
+  --spice-player: #07122A !important;
+  --spice-rgb-player: 7, 18, 42 !important;
+  --spice-card: #0A1A3A !important;
+  --spice-rgb-card: 10, 26, 58 !important;
+  --spice-shadow: #000000 !important;
+  --spice-rgb-shadow: 0, 0, 0 !important;
+  --spice-selected-row: #A9CEFF !important;
+  --spice-rgb-selected-row: 169, 206, 255 !important;
+  --spice-button: #3C7DF0 !important;
+  --spice-rgb-button: 60, 125, 240 !important;
+  --spice-button-active: #A9CEFF !important;
+  --spice-rgb-button-active: 169, 206, 255 !important;
+  --spice-button-disabled: #2B4A86 !important;
+  --spice-rgb-button-disabled: 43, 74, 134 !important;
+  --spice-tab-active: #173A84 !important;
+  --spice-rgb-tab-active: 23, 58, 132 !important;
+  --spice-notification: #173A84 !important;
+  --spice-rgb-notification: 23, 58, 132 !important;
+  --spice-notification-error: #B3261E !important;
+  --spice-rgb-notification-error: 179, 38, 30 !important;
+  --spice-misc: #3C7DF0 !important;
+  --spice-rgb-misc: 60, 125, 240 !important;
 }
 
 :root[data-il-scheme="ivory"] {
   --il-accent: #e6dcc4;
+  --il-accent-rgb: 230, 220, 196;
   --il-bright: #fff6df;
-  --il-deep: #3a3325;
+  --il-bright-rgb: 255, 246, 223;
+  --il-hi: #fffaf0;
+  --il-press: #bfb398;
+  --il-deep: #38342d;
+  --il-deep-rgb: 56, 52, 45;
   --il-stripe-color: #f2ead6;
   --il-ink: #1c1811;
   --il-line: rgba(240, 232, 210, 0.42);
   --il-wash: rgba(240, 232, 210, 0.12);
+  --il-text: #f6f1e4;
+  --il-text-rgb: 246, 241, 228;
+  --il-text-muted: #cfc7b2;
+  --il-text-faint: #9d957f;
+  --il-s0: #0e0d0b;
+  --il-s0-rgb: 14, 13, 11;
+  --il-s1: #141311;
+  --il-s1-rgb: 20, 19, 17;
+  --il-s2: #1b1a17;
+  --il-s3: #25231f;
+  --il-s3-rgb: 37, 35, 31;
+
+  /* Spotify's own palette variables, so native surfaces and text follow the scheme too. */
+  --spice-text: #F6F1E4 !important;
+  --spice-rgb-text: 246, 241, 228 !important;
+  --spice-subtext: #CFC7B2 !important;
+  --spice-rgb-subtext: 207, 199, 178 !important;
+  --spice-main: #141311 !important;
+  --spice-rgb-main: 20, 19, 17 !important;
+  --spice-main-elevated: #25231F !important;
+  --spice-rgb-main-elevated: 37, 35, 31 !important;
+  --spice-highlight: #38342D !important;
+  --spice-rgb-highlight: 56, 52, 45 !important;
+  --spice-highlight-elevated: #4A453C !important;
+  --spice-rgb-highlight-elevated: 74, 69, 60 !important;
+  --spice-sidebar: #0E0D0B !important;
+  --spice-rgb-sidebar: 14, 13, 11 !important;
+  --spice-player: #1B1A17 !important;
+  --spice-rgb-player: 27, 26, 23 !important;
+  --spice-card: #25231F !important;
+  --spice-rgb-card: 37, 35, 31 !important;
+  --spice-shadow: #000000 !important;
+  --spice-rgb-shadow: 0, 0, 0 !important;
+  --spice-selected-row: #E6DCC4 !important;
+  --spice-rgb-selected-row: 230, 220, 196 !important;
+  --spice-button: #E6DCC4 !important;
+  --spice-rgb-button: 230, 220, 196 !important;
+  --spice-button-active: #FFF6DF !important;
+  --spice-rgb-button-active: 255, 246, 223 !important;
+  --spice-button-disabled: #6E6858 !important;
+  --spice-rgb-button-disabled: 110, 104, 88 !important;
+  --spice-tab-active: #4A453C !important;
+  --spice-rgb-tab-active: 74, 69, 60 !important;
+  --spice-notification: #4A453C !important;
+  --spice-rgb-notification: 74, 69, 60 !important;
+  --spice-notification-error: #B3261E !important;
+  --spice-rgb-notification-error: 179, 38, 30 !important;
+  --spice-misc: #E6DCC4 !important;
+  --spice-rgb-misc: 230, 220, 196 !important;
 }
 
 /* ---------- Global ---------- */
 
 html, body {
   font-family: var(--il-font) !important;
-  color: #fff8e1;
+  color: var(--il-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 * { scrollbar-color: var(--il-accent) transparent; }
@@ -64,26 +234,28 @@ html, body {
 ::selection { background: var(--il-accent); color: var(--il-ink); }
 :focus-visible { outline: 2px solid var(--il-bright) !important; outline-offset: 2px; }
 
-/* Colours Spotify otherwise leaves grey or green. */
+/* Colours Spotify otherwise leaves grey or green, all driven by the palette. */
 .encore-dark-theme,
 .encore-dark-theme .encore-base-set {
-  --background-elevated-press: #241a07;
-  --essential-subdued: #a98d4a;
+  --text-base: var(--il-text);
+  --text-subdued: var(--il-text-muted);
+  --text-bright-accent: var(--il-bright);
+  --essential-subdued: var(--il-text-faint);
   --decorative-subdued: var(--il-deep);
-  --text-subdued: #e6cf96;
+  --background-elevated-press: var(--il-s3);
 }
 .encore-dark-theme .encore-bright-accent-set,
 .encore-dark-theme .encore-positive-set {
-  --background-highlight: #ffe9a3;
-  --background-press: #d19f14;
-  --background-elevated-highlight: #ffe9a3;
-  --background-elevated-press: #d19f14;
+  --background-highlight: var(--il-hi);
+  --background-press: var(--il-press);
+  --background-elevated-highlight: var(--il-hi);
+  --background-elevated-press: var(--il-press);
 }
 .encore-dark-theme .encore-inverted-light-set,
 .encore-dark-theme .encore-inverted-set {
   --background-base: var(--il-bright);
-  --background-highlight: #ffe9a3;
-  --background-press: #d19f14;
+  --background-highlight: var(--il-hi);
+  --background-press: var(--il-press);
   --text-base: var(--il-ink);
   --text-subdued: var(--il-deep);
 }
@@ -94,24 +266,24 @@ html, body {
   position: relative;
   isolation: isolate;
   border-radius: 14px;
-  background: radial-gradient(ellipse 100% 90% at 50% 50%, var(--il-deep) 0%, #0d0902 100%) !important;
+  background: radial-gradient(ellipse 100% 90% at 50% 50%, var(--il-deep) 0%, var(--il-s0) 100%) !important;
 }
 .Root__nav-bar {
   position: relative;
   isolation: isolate;
   border-radius: 14px;
-  background: linear-gradient(180deg, var(--il-deep) 0%, #0d0902 100%) !important;
+  background: linear-gradient(180deg, var(--il-deep) 0%, var(--il-s0) 100%) !important;
 }
 .Root__globalNav {
   position: relative;
-  background: #0d0902 !important;
+  background: var(--il-s0) !important;
 }
 .Root__now-playing-bar {
   position: relative;
-  background: linear-gradient(180deg, #140e03, #0b0802) !important;
+  background: linear-gradient(180deg, var(--il-s2), var(--il-s0)) !important;
 }
 
-/* Inset gold frames, drawn as overlays so the layout never shifts. */
+/* Inset frames, drawn as overlays so the layout never shifts. */
 .Root__main-view::after,
 .Root__nav-bar::after {
   content: "";
@@ -229,7 +401,7 @@ html[data-il-spin="off"] .Root__nav-bar::before { animation-play-state: paused; 
   display: grid;
   place-items: center;
   pointer-events: none;
-  background: radial-gradient(circle, rgba(58, 42, 13, 0.97), rgba(13, 9, 2, 0.98));
+  background: radial-gradient(circle, rgba(var(--il-deep-rgb), 0.97), rgba(var(--il-s0-rgb), 0.98));
   animation: il-fade 0.7s 1.7s ease-in forwards;
 }
 #il-intro svg {
@@ -252,7 +424,7 @@ html[data-il-spin="off"] .Root__nav-bar::before { animation-play-state: paused; 
 
 /* ---------- Top bar ---------- */
 
-.main-topBar-background { background-color: #171003 !important; }
+.main-topBar-background { background-color: var(--il-s1) !important; }
 .main-globalNav-searchInputContainer .main-topBar-searchBar {
   background: rgba(0, 0, 0, 0.45) !important;
   border-radius: 999px !important;
@@ -264,8 +436,8 @@ html[data-il-spin="off"] .Root__nav-bar::before { animation-play-state: paused; 
 .main-globalNav-searchInputContainer .main-topBar-searchBar:focus-within {
   box-shadow: inset 0 0 0 2px var(--il-bright), 0 0 16px var(--il-wash) !important;
 }
-.main-globalNav-searchInputContainer input { color: #fff8e1 !important; }
-.main-globalNav-searchInputContainer input::placeholder { color: #a98d4a !important; }
+.main-globalNav-searchInputContainer input { color: var(--il-text) !important; }
+.main-globalNav-searchInputContainer input::placeholder { color: var(--il-text-faint) !important; }
 
 .main-globalNav-button,
 button[aria-label="Go back"],
@@ -288,19 +460,19 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 .main-navNav-linkTitle,
 .left-sidebar-library-title {
   color: var(--il-bright) !important;
-  letter-spacing: 0.08em;
-  font-weight: 700 !important;
+  letter-spacing: 0.05em;
+  font-weight: 600 !important;
 }
 .main-navNav-navLink {
   position: relative;
   border-radius: 10px !important;
-  color: #e6cf96 !important;
+  color: var(--il-text-muted) !important;
   transition: background 0.15s, color 0.15s, transform 0.15s;
 }
 .main-navNav-navLink:hover {
   background: var(--il-wash) !important;
   color: var(--il-bright) !important;
-  transform: translateX(2px);
+  box-shadow: inset 3px 0 0 rgba(var(--il-accent-rgb), 0.55);
 }
 .main-navNav-navLinkActive,
 .main-navNav-navLink[aria-current="page"] {
@@ -324,7 +496,7 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 .main-library-libraryItem img { border-radius: 8px !important; }
 
 .main-rootlist-playlistRow,
-.main-rootlist-artistRow { color: #e6cf96 !important; }
+.main-rootlist-artistRow { color: var(--il-text-muted) !important; }
 .main-rootlist-highlightColor { color: var(--il-bright) !important; }
 .main-leftSidebar-collapseButton:hover { color: var(--il-bright) !important; }
 
@@ -342,13 +514,13 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
   color: var(--il-bright) !important;
   letter-spacing: 0.01em;
 }
-.main-entityHeader-title { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.85); }
+.main-entityHeader-title { text-shadow: 0 2px 26px rgba(0, 0, 0, 0.55); }
 .main-entityHeader-image {
   box-shadow: 0 0 0 3px var(--il-accent), 0 10px 30px rgba(0, 0, 0, 0.85) !important;
   border-radius: 8px !important;
 }
 .main-entityHeader-subtitle,
-.main-entityHeader-description { color: #e6cf96 !important; }
+.main-entityHeader-description { color: var(--il-text-muted) !important; }
 /* Spotify sets artwork colour inline here (purple on Liked Songs). */
 [class*="actionBarBackground-background"] { background: none !important; }
 
@@ -361,7 +533,7 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 .view-homeShortcutsGrid-shortcut {
   position: relative;
   overflow: hidden;
-  background-color: rgba(23, 16, 3, 0.92) !important;
+  background-color: rgba(var(--il-s1-rgb), 0.92) !important;
   border-radius: var(--il-radius) !important;
   box-shadow: inset 0 0 0 1px var(--il-line);
   transition: background-color 0.15s, box-shadow 0.15s, transform 0.15s;
@@ -384,7 +556,13 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 }
 .main-card-card:hover::after,
 .view-homeShortcutsGrid-shortcut:hover::after { transform: translateX(120%); }
-.main-card-card * { color: #fff8e1 !important; }
+.main-card-card * { color: var(--il-text) !important; }
+.main-card-card [class*="ubtitle"],
+.main-card-card [class*="ubTitle"],
+.main-card-card .main-type-mesto { color: var(--il-text-muted) !important; }
+.main-card-card:hover [class*="ubtitle"],
+.main-card-card:hover [class*="ubTitle"],
+.main-card-card:hover .main-type-mesto { color: var(--il-text) !important; }
 
 /* ---------- Track list ---------- */
 
@@ -397,7 +575,6 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 }
 .main-trackList-trackListRow {
   border-radius: 8px !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
   transition: background 0.12s, box-shadow 0.12s;
 }
 .main-trackList-trackListRow:hover {
@@ -406,15 +583,19 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 }
 .main-trackList-trackListRow[aria-selected="true"],
 .main-trackList-trackListRow.Q_VN_DjnfmJnnbShT4rU {
-  background: rgba(232, 185, 35, 0.3) !important;
+  background: rgba(var(--il-accent-rgb), 0.22) !important;
   box-shadow: inset 4px 0 0 var(--il-bright);
 }
 .main-trackList-rowMainContentTitle { font-weight: 600; }
 .main-trackList-rowSectionIndex,
 .main-trackList-rowDuration {
-  color: var(--il-bright) !important;
+  color: var(--il-text-muted) !important;
   font-variant-numeric: tabular-nums;
 }
+.main-trackList-trackListRow:hover .main-trackList-rowMainContentTitle,
+.main-trackList-trackListRow:hover .main-trackList-rowMainContentTitle a { color: var(--il-bright) !important; }
+.main-trackList-trackListRow:hover .main-trackList-rowDuration,
+.main-trackList-trackListRow:hover .main-trackList-rowSectionIndex { color: var(--il-text) !important; }
 .main-trackList-rowHeart[aria-checked="true"],
 .main-trackList-rowHeart svg { color: var(--il-accent) !important; }
 .main-trackList-trackListRow:hover .main-trackList-rowHeart { opacity: 1 !important; }
@@ -427,11 +608,11 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
   border-radius: 6px !important;
 }
 .main-nowPlayingWidget-nowPlayingTitle,
-.main-nowPlayingWidget-nowPlayingTitle a { color: #fff8e1 !important; }
+.main-nowPlayingWidget-nowPlayingTitle a { color: var(--il-text) !important; }
 .main-nowPlayingWidget-nowPlayingArtist,
-.main-nowPlayingWidget-nowPlayingArtist a { color: #e6cf96 !important; }
+.main-nowPlayingWidget-nowPlayingArtist a { color: var(--il-text-muted) !important; }
 
-/* Every transport control shares the accent, with a real gold play button. */
+/* Every transport control shares the accent; the play button is a Star of David. */
 .Root__now-playing-bar [data-testid^="control-button-"] {
   color: var(--il-bright) !important;
   transition: color 0.15s, transform 0.15s, filter 0.15s;
@@ -440,20 +621,60 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
   color: var(--il-accent) !important;
   transform: scale(1.1);
 }
-.Root__now-playing-bar [data-testid="control-button-playpause"] {
-  width: 34px;
-  height: 34px;
+/* Replace Spotify's triangle / pause bars with one state-aware Israel star.
+   The control itself stays clickable; only its native glyph is hidden. */
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"]) {
+  position: relative !important;
+  display: grid !important;
+  place-items: center !important;
+  clip-path: none !important;
+  -webkit-clip-path: none !important;
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  padding: 0 !important;
+  border: 0 !important;
   border-radius: 50% !important;
-  background: var(--il-accent) !important;
-  color: var(--il-ink) !important;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 6px 18px var(--il-wash);
+  background: transparent !important;
+  color: var(--il-bright) !important;
+  box-shadow: none !important;
+  transform: none;
+  transition: transform 0.18s, filter 0.18s;
 }
-.Root__now-playing-bar [data-testid="control-button-playpause"]:hover {
-  background: var(--il-bright) !important;
-  color: var(--il-ink) !important;
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"]) * {
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }
-.Root__now-playing-bar [data-testid="control-button-playpause"] svg { fill: currentColor !important; }
-.Root__now-playing-bar [data-testid="control-button-playpause"] svg path { stroke: currentColor !important; }
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"]) svg {
+  display: none !important;
+}
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"])::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  background: linear-gradient(145deg, var(--il-bright), var(--il-accent));
+  -webkit-mask: var(--il-star-mask) center / contain no-repeat;
+  mask: var(--il-star-mask) center / contain no-repeat;
+  filter: drop-shadow(0 0 5px var(--il-wash));
+  transition: inset 0.2s, filter 0.2s, -webkit-mask 0.2s, mask 0.2s;
+}
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"])[aria-label="Pause"]::before {
+  inset: 9px;
+  -webkit-mask: none;
+  mask: none;
+  clip-path: var(--il-hexagram);
+  background: linear-gradient(145deg, var(--il-bright), var(--il-accent));
+  animation: il-player-star-bloom 2.8s ease-in-out infinite;
+}
+.Root__now-playing-bar :is([data-testid="control-button-playpause"], .main-playPauseButton-button, button[aria-label="Play"], button[aria-label="Pause"]):hover {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 9px var(--il-accent));
+}
+@keyframes il-player-star-bloom {
+  0%, 100% { filter: drop-shadow(0 0 4px var(--il-wash)); }
+  50% { filter: drop-shadow(0 0 11px var(--il-accent)); }
+}
 
 .Root__now-playing-bar [data-testid="control-button-shuffle"][aria-pressed="true"],
 .Root__now-playing-bar [data-testid="control-button-repeat"][aria-pressed="true"],
@@ -465,22 +686,33 @@ button[aria-label="Go forward"]:hover { transform: scale(1.08); color: var(--il-
 .Root__now-playing-bar [data-testid="control-button-heart"] svg path,
 [data-testid="add-to-likes"] svg path { fill: currentColor !important; }
 
+/* The big play buttons on playlists, albums and cards are Stars of David too. */
+button[data-testid="play-button"] { filter: drop-shadow(0 4px 12px rgba(var(--il-accent-rgb), 0.35)); }
 button[data-testid="play-button"] > span:first-child {
-  border-radius: 50%;
-  background: var(--il-accent) !important;
+  border-radius: 0;
+  clip-path: var(--il-hexagram);
+  background: linear-gradient(150deg, var(--il-bright), var(--il-accent)) !important;
   color: var(--il-ink) !important;
-  box-shadow: 0 6px 20px var(--il-wash);
+  box-shadow: none !important;
+  scale: 1.1;
+  transition: transform 0.15s, background 0.15s;
 }
 button[data-testid="play-button"]:hover > span:first-child {
-  background: var(--il-bright) !important;
+  background: linear-gradient(150deg, var(--il-text), var(--il-bright)) !important;
   transform: scale(1.05);
+}
+
+/* Hide Spotify's oversized page-header Play control so it cannot cover the
+   Israel-themed play control. The player bar and Israel Hub controls remain. */
+.main-entityHeader-container button[data-testid="play-button"] {
+  display: none !important;
 }
 
 /* Progress, volume and the little scrubber thumb. */
 .Root__now-playing-bar .progress-bar {
   --fg-color: var(--il-bright) !important;
   --is-active-fg-color: var(--il-accent) !important;
-  --bg-color: rgba(255, 233, 163, 0.28) !important;
+  --bg-color: rgba(var(--il-bright-rgb), 0.28) !important;
 }
 .Root__now-playing-bar .x-progressBar-fillColor { background-image: none !important; }
 .Root__now-playing-bar .progress-bar__slider {
@@ -495,21 +727,21 @@ button[data-testid="play-button"]:hover > span:first-child {
 
 .main-nowPlayingView-content,
 .main-nowPlayingView-sectionHeader {
-  color: #fff8e1 !important;
+  color: var(--il-text) !important;
 }
 .main-nowPlayingView-sectionHeader { color: var(--il-bright) !important; text-transform: uppercase; letter-spacing: 0.1em; }
 .main-nowPlayingView-contextItemInfo .main-type-base,
-.main-nowPlayingView-credits * { color: #e6cf96 !important; }
+.main-nowPlayingView-credits * { color: var(--il-text-muted) !important; }
 .main-nowPlayingView-coverArt { filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.7)); }
 
 .lyrics-lyricsContainer-LyricsLine,
 .lyrics-lyricsContainer-LyricsLineActive {
-  color: rgba(230, 207, 150, 0.55) !important;
+  color: rgba(var(--il-text-rgb), 0.55) !important;
+  transition: color 0.2s, text-shadow 0.2s;
 }
 .lyrics-lyricsContainer-LyricsLineActive {
   color: var(--il-bright) !important;
   text-shadow: 0 0 18px var(--il-wash);
-  transform: scale(1.02);
 }
 .lyrics-lyricsContainer-LyricsContainer { background: transparent !important; }
 
@@ -530,7 +762,7 @@ button[data-testid="play-button"]:hover > span:first-child {
 }
 .main-contextMenu-menuItemButton {
   border-radius: 6px !important;
-  color: #fff8e1 !important;
+  color: var(--il-text) !important;
 }
 .main-contextMenu-menuItemButton:hover {
   background: var(--il-wash) !important;
@@ -540,7 +772,7 @@ button[data-testid="play-button"]:hover > span:first-child {
 
 [role="dialog"]:not(.il-hub-panel):not(.il-card),
 [role="alertdialog"]:not(.il-hub-panel):not(.il-card) {
-  background: #1b1408 !important;
+  background: var(--il-s2) !important;
   border: 1px solid var(--il-accent) !important;
   border-radius: 16px !important;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8), 0 0 30px var(--il-wash);
@@ -548,16 +780,27 @@ button[data-testid="play-button"]:hover > span:first-child {
 [role="dialog"]:not(.il-hub-panel) input,
 [role="dialog"]:not(.il-hub-panel) select {
   border-color: var(--il-line) !important;
-  color: #fff8e1 !important;
+  color: var(--il-text) !important;
 }
 [role="dialog"]:not(.il-hub-panel):not(.il-card) button:hover { background: var(--il-wash) !important; }
 
 [role="tooltip"],
 [class*="tooltip"] {
-  background: #171003 !important;
+  background: var(--il-s1) !important;
   color: var(--il-bright) !important;
   border: 1px solid var(--il-line);
-  border-radius: 6px !important;
+  border-radius: 8px !important;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.6);
+}
+/* A tooltip often nests more tooltip-named nodes; only the outer one draws the box. */
+[role="tooltip"] [class*="tooltip"],
+[class*="tooltip"] [class*="tooltip"] {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
 }
 
 .main-notification-notify,
@@ -584,7 +827,7 @@ button[data-testid="play-button"]:hover > span:first-child {
   padding: 10px 18px;
   border-radius: 999px;
   border: 1px solid var(--il-accent);
-  background: rgba(23, 16, 3, 0.95);
+  background: rgba(var(--il-s1-rgb), 0.95);
   color: var(--il-bright);
   font-size: 13px;
   font-weight: 600;
@@ -605,7 +848,7 @@ button[data-testid="play-button"]:hover > span:first-child {
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(7, 5, 2, 0.82);
+  background: rgba(var(--il-s0-rgb), 0.82);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
@@ -615,13 +858,13 @@ button[data-testid="play-button"]:hover > span:first-child {
   padding: 24px 26px;
   border-radius: 20px;
   border: 1px solid var(--il-accent);
-  background: linear-gradient(160deg, var(--il-deep), #0d0902 70%);
+  background: linear-gradient(160deg, var(--il-deep), var(--il-s0) 70%);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.8), 0 0 40px var(--il-wash);
-  color: #fff8e1;
+  color: var(--il-text);
 }
 .il-card-head { display: flex; align-items: center; gap: 14px; }
 .il-card-head h2 { margin: 0; font-size: 21px; color: var(--il-bright); }
-.il-card-head p { margin: 4px 0 0; font-size: 12px; color: #e6cf96; }
+.il-card-head p { margin: 4px 0 0; font-size: 12px; color: var(--il-text-muted); }
 .il-card-star {
   display: grid;
   place-items: center;
@@ -661,7 +904,7 @@ button[data-testid="play-button"]:hover > span:first-child {
   border: 1px solid var(--il-line);
   font-size: 13px;
 }
-.il-card-grid span { margin-left: auto; color: #e6cf96; }
+.il-card-grid span { margin-left: auto; color: var(--il-text-muted); }
 .il-card kbd {
   min-width: 22px;
   padding: 2px 6px;
@@ -672,7 +915,7 @@ button[data-testid="play-button"]:hover > span:first-child {
   font: 600 11px var(--il-font);
   text-align: center;
 }
-.il-card-note { font-size: 12px; color: #b99c51; margin: 0 0 20px; }
+.il-card-note { font-size: 12px; color: var(--il-text-faint); margin: 0 0 20px; }
 .il-card-foot { display: flex; justify-content: flex-end; gap: 10px; }
 .il-card-foot button {
   padding: 9px 16px;
@@ -713,7 +956,7 @@ button[data-testid="play-button"]:hover > span:first-child {
   padding: 0 12px 0 8px;
   border-radius: 999px;
   border: 1px solid var(--il-line);
-  background: rgba(23, 16, 3, 0.74);
+  background: rgba(var(--il-s1-rgb), 0.74);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   color: var(--il-bright);
@@ -748,9 +991,9 @@ button[title="Israel Hub"] svg { filter: drop-shadow(0 0 6px var(--il-accent)); 
   overflow: auto;
   border-radius: 22px;
   border: 1px solid var(--il-accent);
-  background: linear-gradient(160deg, rgba(46, 33, 10, 0.98), rgba(13, 9, 2, 0.99) 65%);
+  background: linear-gradient(160deg, rgba(var(--il-s3-rgb), 0.98), rgba(var(--il-s0-rgb), 0.99) 65%);
   box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 50px var(--il-wash);
-  color: #fff8e1;
+  color: var(--il-text);
 }
 .il-hub-head {
   position: relative;
@@ -781,7 +1024,7 @@ button[title="Israel Hub"] svg { filter: drop-shadow(0 0 6px var(--il-accent)); 
 }
 .il-hub-mark svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 12; }
 .il-hub-head h2 { margin: 0; font-size: 21px; color: var(--il-bright); letter-spacing: 0.02em; }
-.il-hub-head p { margin: 3px 0 0; font-size: 12px; color: #b99c51; }
+.il-hub-head p { margin: 3px 0 0; font-size: 13px; color: var(--il-text-faint); }
 .il-hub-close {
   margin-left: auto;
   width: 32px;
@@ -848,7 +1091,7 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
 }
 .il-hub-meta { position: relative; z-index: 1; text-align: center; }
 .il-hub-meta h3 { margin: 0; font-size: 19px; color: var(--il-bright); }
-.il-hub-meta p { margin: 3px 0 0; font-size: 12px; color: #e6cf96; }
+.il-hub-meta p { margin: 3px 0 0; font-size: 13px; color: var(--il-text-muted); }
 
 .il-hub-transport { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
 .il-hub-transport button {
@@ -867,14 +1110,46 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
 .il-hub-transport button:hover { background: var(--il-wash); border-color: var(--il-accent); transform: scale(1.1); }
 .il-hub-transport button[aria-pressed="true"] { background: var(--il-accent); color: var(--il-ink); box-shadow: 0 0 14px var(--il-wash); }
 .il-hub-transport .il-hub-play {
-  width: 50px;
-  height: 50px;
-  background: var(--il-accent);
-  color: var(--il-ink);
-  border-color: var(--il-accent);
-  box-shadow: 0 0 24px var(--il-wash);
+  position: relative;
+  isolation: isolate;
+  width: 64px;
+  height: 64px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--il-bright);
+  box-shadow: none;
+  filter: drop-shadow(0 0 12px var(--il-wash));
+  overflow: visible;
 }
-.il-hub-transport .il-hub-play:hover { background: var(--il-bright); color: var(--il-ink); }
+.il-hub-transport .il-hub-play::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border: 1px solid var(--il-line);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--il-wash), transparent 72%);
+  box-shadow: inset 0 0 18px var(--il-wash), 0 0 18px var(--il-wash);
+  transition: inset 0.2s, border-color 0.2s, box-shadow 0.2s;
+}
+.il-hub-transport .il-hub-play::after {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--il-line);
+  border-top-color: var(--il-bright);
+  border-radius: 50%;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.il-hub-transport .il-hub-play[data-playing="true"]::after { animation: il-star-orbit 8s linear infinite; }
+.il-hub-transport .il-hub-play[data-playing="true"]::before { inset: 4px; border-color: var(--il-accent); box-shadow: inset 0 0 22px var(--il-wash), 0 0 24px var(--il-wash); }
+.il-hub-transport .il-hub-play:hover { background: transparent; border-color: transparent; color: var(--il-text); transform: scale(1.08); }
+.il-hub-transport .il-hub-play svg { position: relative; z-index: 1; width: 42px; height: 42px; filter: drop-shadow(0 0 5px var(--il-wash)); transition: filter 0.2s, transform 0.2s; }
+.il-hub-transport .il-hub-play[data-playing="true"] svg { filter: drop-shadow(0 0 10px var(--il-accent)); animation: il-star-breathe 2.8s ease-in-out infinite; }
+@keyframes il-star-orbit { to { transform: rotate(360deg); } }
+@keyframes il-star-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .il-hub-transport svg {
   width: 17px;
   height: 17px;
@@ -886,7 +1161,8 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
 }
 .il-hub-transport [data-hub="prev"] svg,
 .il-hub-transport [data-hub="next"] svg,
-.il-hub-transport .il-hub-play svg { fill: currentColor; stroke: none; }
+.il-hub-transport .il-hub-play svg { fill: none; stroke: currentColor; stroke-width: 12; }
+.il-hub-transport .il-hub-play[data-playing="true"] svg { fill: currentColor; stroke: currentColor; stroke-width: 2; }
 
 .il-hub-times {
   position: relative;
@@ -895,8 +1171,8 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   justify-content: space-between;
   width: 100%;
   max-width: 380px;
-  font-size: 11px;
-  color: #e6cf96;
+  font-size: 12px;
+  color: var(--il-text-muted);
   font-variant-numeric: tabular-nums;
 }
 .il-range {
@@ -910,7 +1186,7 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
 .il-hub-volume { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; width: 100%; max-width: 380px; }
 .il-hub-volume svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: var(--il-bright); stroke-width: 2; }
 .il-hub-volume .il-range { max-width: none; }
-.il-hub-volume span { min-width: 34px; font-size: 11px; color: var(--il-bright); text-align: right; }
+.il-hub-volume span { min-width: 34px; font-size: 12px; color: var(--il-bright); text-align: right; }
 
 /* ---------- Hub settings column ---------- */
 
@@ -934,9 +1210,9 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   border-radius: 12px;
   border: 1px solid var(--il-line);
   background: rgba(255, 255, 255, 0.03);
-  color: #e6cf96;
+  color: var(--il-text-muted);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
 }
 .il-swatch span {
   width: 22px;
@@ -946,7 +1222,7 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.5);
 }
 .il-swatch em { font-style: normal; }
-.il-swatch.is-active { border-color: var(--swatch); color: #fff; box-shadow: 0 0 18px var(--il-wash); }
+.il-swatch.is-active { border-color: var(--swatch); color: var(--il-text); box-shadow: 0 0 18px var(--il-wash); }
 .il-swatch:hover { background: var(--il-wash); }
 
 .il-hub-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
@@ -959,9 +1235,9 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   border-radius: 9px;
   border: 1px solid var(--il-line);
   background: rgba(255, 255, 255, 0.03);
-  color: #e6cf96;
+  color: var(--il-text-muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
 }
 .il-toggle i {
   position: relative;
@@ -980,7 +1256,7 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #e6cf96;
+  background: var(--il-text-muted);
   transition: transform 0.15s;
 }
 .il-toggle[aria-pressed="true"] { color: var(--il-bright); border-color: var(--il-accent); }
@@ -988,7 +1264,7 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
 .il-toggle[aria-pressed="true"] i::after { transform: translateX(14px); background: var(--il-ink); }
 
 .il-sliders { display: grid; gap: 10px; }
-.il-slider { display: grid; gap: 4px; font-size: 11px; color: #e6cf96; }
+.il-slider { display: grid; gap: 4px; font-size: 12px; color: var(--il-text-muted); }
 .il-slider > span { display: flex; justify-content: space-between; }
 .il-slider em { font-style: normal; color: var(--il-bright); }
 .il-slider input { width: 100%; accent-color: var(--il-accent); }
@@ -1004,16 +1280,16 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   background: rgba(255, 255, 255, 0.03);
   color: var(--il-bright);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 12px;
 }
 .il-link:hover { background: var(--il-wash); border-color: var(--il-accent); }
 .il-link svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
-.il-hub-note { margin: 14px 0 0; font-size: 10px; color: #b99c51; }
+.il-hub-note { margin: 14px 0 0; font-size: 11px; color: var(--il-text-faint); }
 .il-hub-foot {
   padding: 12px 22px;
   border-top: 1px solid var(--il-line);
-  font-size: 10px;
-  color: #b99c51;
+  font-size: 11px;
+  color: var(--il-text-faint);
   letter-spacing: 0.04em;
 }
 
@@ -1050,3 +1326,8 @@ html[data-il-viz="off"] #il-viz { opacity: 0; }
   .il-hub-stage { border-right: none; border-bottom: 1px solid var(--il-line); }
   .il-brand { display: none; }
 }
+
+/* ---------- Hub form controls ---------- */
+/* Without a dark colour scheme the browser draws the unfilled part of a slider white. */
+.il-hub, .il-help { color-scheme: dark; }
+.il-range, .il-slider input { accent-color: var(--il-accent); color-scheme: dark; }

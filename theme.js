@@ -53,8 +53,7 @@
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor" stroke="none"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7L5 19Z" fill="currentColor" stroke="none"/></svg>',
-    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 19.5 12 7 19.5Z" fill="currentColor" stroke="none"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h4v15H7zM13 4.5h4v15h-4z" fill="currentColor" stroke="none"/></svg>',
+    starFilled: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M0-80 69.3 40H-69.3Z"/><path d="M0 80 69.3-40H-69.3Z"/></g></svg>',
     shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 6 12 12 12h3M18 4l3 3-3 3M3 18h3c2 0 3-2 4-4M14 9c1-2 2-3 4-3h3M18 16l3 2-3 2"/></svg>',
     repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V7a3 3 0 0 1 3-3h12l-3-3M20 15v2a3 3 0 0 1-3 3H5l3 3"/></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.2-8 10-8 10Z"/></svg>',
@@ -170,7 +169,7 @@
     '<section class="il-hub-panel" role="dialog" aria-modal="true" aria-label="Israel Hub">' +
       '<header class="il-hub-head">' +
         '<span class="il-hub-mark">' + ICON.star + "</span>" +
-        "<div><h2>Israel Hub</h2><p>Gold Edition · your Spotify, your skin</p></div>" +
+        "<div><h2>Israel Hub</h2><p>Israel Custom · your Spotify, your skin</p></div>" +
         '<button class="il-hub-close" data-hub="close" aria-label="Close hub">' + ICON.close + "</button>" +
       "</header>" +
       '<div class="il-hub-body">' +
@@ -182,7 +181,7 @@
           '<div class="il-hub-transport">' +
             '<button data-hub="shuffle" aria-label="Shuffle">' + ICON.shuffle + "</button>" +
             '<button data-hub="prev" aria-label="Previous track">' + ICON.prev + "</button>" +
-            '<button data-hub="play" class="il-hub-play" aria-label="Play or pause">' + ICON.play + "</button>" +
+            '<button data-hub="play" class="il-hub-play" aria-label="Play or pause">' + ICON.star + "</button>" +
             '<button data-hub="next" aria-label="Next track">' + ICON.next + "</button>" +
             '<button data-hub="repeat" aria-label="Repeat">' + ICON.repeat + "</button>" +
             '<button data-hub="heart" aria-label="Like this track">' + ICON.heart + "</button>" +
@@ -240,9 +239,11 @@
       cover.style.opacity = "0";
     }
 
-    play.innerHTML = isPlaying() ? ICON.pause : ICON.play;
-    play.dataset.icon = isPlaying() ? ICON.pause : ICON.play;
-    play.setAttribute("aria-label", isPlaying() ? "Pause" : "Play");
+    var playing = isPlaying();
+    play.innerHTML = playing ? ICON.starFilled : ICON.star;
+    play.dataset.icon = playing ? "filled-star" : "outline-star";
+    play.dataset.playing = playing ? "true" : "false";
+    play.setAttribute("aria-label", playing ? "Pause" : "Play");
     hub.querySelector('[data-hub="shuffle"]')?.setAttribute("aria-pressed", p?.getShuffle?.() ? "true" : "false");
     hub.querySelector('[data-hub="repeat"]')?.setAttribute("aria-pressed", p?.getRepeat?.() ? "true" : "false");
     hub.querySelector('[data-hub="heart"]')?.setAttribute("aria-pressed", p?.getHeart?.() ? "true" : "false");
@@ -435,10 +436,11 @@
     if (vol && document.activeElement !== vol) vol.value = Math.round((p.getVolume?.() ?? 0.7) * 100);
     var playing = isPlaying();
     var play = hub.querySelector('[data-hub="play"]');
-    var want = playing ? ICON.pause : ICON.play;
+    var want = playing ? "filled-star" : "outline-star";
     if (play && play.dataset.icon !== want) {
-      play.innerHTML = want;
+      play.innerHTML = playing ? ICON.starFilled : ICON.star;
       play.dataset.icon = want;
+      play.dataset.playing = playing ? "true" : "false";
       play.setAttribute("aria-label", playing ? "Pause" : "Play");
     }
   }
@@ -510,7 +512,7 @@
   help.innerHTML =
     '<section class="il-card" role="dialog" aria-modal="true" aria-label="Israel theme help">' +
       '<header class="il-card-head"><span class="il-card-star">' + ICON.star + "</span>" +
-        "<div><h2>Israel · Gold Edition</h2><p>A whole custom layer on top of Spotify.</p></div>" +
+        "<div><h2>Israel Custom</h2><p>A whole custom layer on top of Spotify.</p></div>" +
         '<button class="il-card-close" type="button" data-il-close aria-label="Close">' + ICON.close + "</button></header>" +
       '<div class="il-card-grid">' +
         "<div><kbd>Alt</kbd>+<kbd>I</kbd><span>Star of David</span></div>" +

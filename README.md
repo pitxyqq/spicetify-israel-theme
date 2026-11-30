@@ -15,7 +15,9 @@ spicetify apply
 ```
 
 Both `user.css` and `theme.js` load locally. No CDN, no separate extension.
-Built-in schemes: `base` (Gold), `blue`, `ivory`.
+Built-in schemes: `base` (Gold), `blue`, `ivory`. Every colour, including Spotify's own native ones, follows the active palette.
+
+The player-bar and Israel Hub play controls use a custom state-aware Star of David: filled and softly pulsing while music plays, outlined while paused. Spotify’s oversized playlist/album page-header Play button is hidden so it cannot cover the Israel-themed control.
 
 ## Israel Hub
 
