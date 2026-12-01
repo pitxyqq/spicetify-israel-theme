@@ -7,8 +7,8 @@
   "readme": "README.md",
   "authors": [
     {
-      "name": "Your Name",
-      "url": "https://github.com/your-username"
+      "name": "pitxyqq",
+      "url": "https://github.com/pitxyqq"
     }
   ],
   "tags": [
@@ -21,6 +21,6 @@
     "animated"
   ],
   "include": [
-    "https://raw.githubusercontent.com/your-username/your-repo/main/theme.js"
+    "https://raw.githubusercontent.com/pitxyqq/spicetify-israel-theme/main/theme.js"
   ]
 }
