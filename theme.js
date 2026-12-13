@@ -1,71 +1,72 @@
-/* Israel Custom — custom interface layer
+/* Israel Custom · Cinema Edition (v3) — interface + effects layer
  *
- * This is not just a colour patch. It builds real UI inside Spotify:
- *   - the Israel Hub: a custom dashboard with working transport, waveform
- *     visualizer, live theme sliders, palette swatches and quick navigation
- *   - the star button in the top bar (the only way to open the hub) and a brand chip
- *   - keyboard shortcuts, toasts and a context-menu entry
- *   - the startup intro and bass-reactive animation across the whole client
+ * Builds, inside Spotify:
+ *   - the stage: ambient artwork backdrop, tint, grid and the turning Star of David
+ *   - the cinematic FX layer: flares, shockwaves, exposure flashes, letterbox
+ *     bars, light sweeps, film grain and a camera punch, all bass-synced
+ *   - the Israel Hub (transport, visualizer, palettes, toggles, live sliders)
+ *   - opening titles, toasts, shortcuts, a context-menu entry and a top-bar opener
  *
- * All of it is local to the theme folder. Waveform data is read from Spotify's
- * own metadata extension; nothing changes playlists, likes or account data
- * except where a control is explicitly a transport button (play, skip, seek,
- * shuffle, repeat, volume, like).
+ * Bass hits come from Spotify's own waveform metadata, mapped ahead of time
+ * per track, so effects land on the beat instead of reacting late. Nothing
+ * here changes playlists, likes or account data except the explicit transport
+ * buttons in the hub (play, skip, seek, shuffle, repeat, volume, like).
  */
 (function israelTheme() {
   "use strict";
 
   // A previous copy (hot apply, CDN duplicate) gets a clean teardown first.
   if (window.israelGold && typeof window.israelGold.destroy === "function") {
-    window.israelGold.destroy();
+    try { window.israelGold.destroy(); } catch (e) { /* old build */ }
   }
 
   var STORE = "israel-custom:settings:v1";
   var DEFAULTS = {
-    intro: true,        // star draws itself when Spotify starts
-    star: true,         // star visible in the main view
+    intro: true,        // opening titles when Spotify starts
+    star: true,         // big Star of David behind the panels
     spin: true,         // star rotates slowly
-    bass: true,         // slam on bass hits
-    hardHit: false,     // amplify bass flashes, star glow and player impact
+    bass: true,         // bass-synced effects
+    hardHit: true,      // Cinematic Mode: flares, shockwaves, letterbox drops
     viz: true,          // waveform bars inside the hub
+    ambient: true,      // blurred artwork backdrop
+    grain: true,        // film grain while Cinematic Mode is on
+    camera: true,       // camera punch on heavy hits
     pausedSpeed: 0.2,   // spin speed while paused (1 = full)
     scheme: "blue",     // blue | gold | ivory
-    starOpacity: 0.18,  // 0..1
-    starSize: 66,       // vmin
+    starOpacity: 0.5,   // 0..1
+    starSize: 80,       // vmin
     spinTime: 54,       // seconds per turn
     strict: 0.5,        // 0.35 = more bass hits, 0.65 = only the heaviest
-    punch: 0.22,        // how far the star jumps on a full hit
+    punch: 0.3,         // overall hit strength
+    fxIntensity: 1,     // cinematic effect intensity
     offsetMs: 0         // raise if hits look early (Bluetooth), lower if late
   };
 
   var SCHEMES = [
-    { id: "blue",  label: "Flag Blue", accent: "#3c7df0", bright: "#a9ceff", ink: "#020a1c" },
-    { id: "gold",  label: "Jerusalem Gold", accent: "#e8b923", bright: "#ffd54a", ink: "#171003" },
-    { id: "ivory", label: "Desert Ivory", accent: "#e6dcc4", bright: "#fff6df", ink: "#1c1811" }
+    { id: "blue",  label: "Flag Blue",      accent: "#3d7bff" },
+    { id: "gold",  label: "Jerusalem Gold", accent: "#e8b923" },
+    { id: "ivory", label: "Desert Ivory",   accent: "#e6dcc4" }
   ];
 
+  var STAR_PATHS = '<path d="M0-80 69.3 40H-69.3Z"/><path d="M0 80 69.3-40H-69.3Z"/>';
   var ICON = {
-    star: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="12"><path d="M0-80 69.3 40H-69.3Z"/><path d="M0 80 69.3-40H-69.3Z"/></g></svg>',
-    grid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
-    palette: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" stroke="none"/></svg>',
-    bass: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2l2-7 3 14 3-11 2 7 2-4 2 1h4"/></svg>',
-    spin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M20.5 3.5V9H15"/></svg>',
-    info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.7" r="1.1" fill="currentColor" stroke="none"/></svg>',
+    star: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="12" stroke-linejoin="round">' + STAR_PATHS + '</g></svg>',
+    starFilled: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round">' + STAR_PATHS + '</g></svg>',
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5 9 12l10 7Z" fill="currentColor" stroke="none"/></svg>',
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7L5 19Z" fill="currentColor" stroke="none"/></svg>',
-    starFilled: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M0-80 69.3 40H-69.3Z"/><path d="M0 80 69.3-40H-69.3Z"/></g></svg>',
     shuffle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 6 12 12 12h3M18 4l3 3-3 3M3 18h3c2 0 3-2 4-4M14 9c1-2 2-3 4-3h3M18 16l3 2-3 2"/></svg>',
-    repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V7a3 3 0 0 1 3-3h12l-3-3M20 15v2a3 3 0 0 1-3 3H5l3 3"/></svg>',
+    repeat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11V9a3 3 0 0 1 3-3h13l-3-3M20 13v2a3 3 0 0 1-3 3H4l3 3"/></svg>',
     heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.8-8-10a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.2-8 10-8 10Z"/></svg>',
     volume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
-    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5"/></svg>'
+    link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 1 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 1 0 5.7 5.7l1.5-1.5"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg>'
   };
 
   var sp = function () { return typeof window.Spicetify !== "undefined" ? window.Spicetify : null; };
   var player = function () { return sp()?.Player || null; };
   var isPlaying = function () {
-    try { return !!player()?.isPlaying?.(); } catch { return false; }
+    try { return !!player()?.isPlaying?.(); } catch (e) { return false; }
   };
   var mainView = function () { return document.querySelector(".Root__main-view"); };
   var safeProgress = function () {
@@ -87,6 +88,10 @@
     } catch (e) { /* player state not ready yet */ }
     return fallback;
   };
+  var clamp = function (v, lo, hi) { return Math.max(lo, Math.min(hi, v)); };
+  var reduceMotion = function () {
+    try { return !!window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; }
+  };
 
   /* ---------- Settings ---------- */
 
@@ -94,17 +99,16 @@
     try {
       var raw = sp()?.LocalStorage?.get(STORE) || window.localStorage.getItem(STORE);
       return Object.assign({}, DEFAULTS, raw ? JSON.parse(raw) : {});
-    } catch {
+    } catch (e) {
       return Object.assign({}, DEFAULTS);
     }
   }
-
   var settings = load();
 
   function save() {
     var raw = JSON.stringify(settings);
-    try { sp()?.LocalStorage?.set(STORE, raw); } catch { /* storage disabled */ }
-    try { window.localStorage.setItem(STORE, raw); } catch { /* private mode */ }
+    try { sp()?.LocalStorage?.set(STORE, raw); } catch (e) { /* storage disabled */ }
+    try { window.localStorage.setItem(STORE, raw); } catch (e) { /* private mode */ }
   }
 
   function node(tag, cls, html) {
@@ -115,13 +119,14 @@
   }
 
   function toast(text) {
-    var t = node("div", "il-toast", text);
+    var t = node("div", "il-toast");
+    t.textContent = text;
     t.setAttribute("role", "status");
     document.body.appendChild(t);
     requestAnimationFrame(function () { t.classList.add("is-in"); });
     setTimeout(function () {
       t.classList.remove("is-in");
-      setTimeout(function () { t.remove(); }, 320);
+      setTimeout(function () { t.remove(); }, 380);
     }, 1900);
   }
 
@@ -129,9 +134,76 @@
     return SCHEMES.find(function (s) { return s.id === settings.scheme; }) || SCHEMES[0];
   }
 
-  /* ---------- Brand chip ---------- */
-  // Decoration only. It turns into a clickable fallback opener (see ensureOpener)
-  // when the star button in Spotify's top bar cannot be found.
+  /* ---------- Stage: backdrop behind the whole client ---------- */
+
+  var stage = node("div");
+  stage.id = "il-stage";
+  stage.setAttribute("aria-hidden", "true");
+  stage.innerHTML =
+    '<div class="il-amb"></div><div class="il-amb"></div>' +
+    '<div class="il-stage-tint"></div><div class="il-stage-grid"></div>' +
+    '<div class="il-bigstar"><svg viewBox="-100 -100 200 200">' +
+      '<defs><linearGradient id="il-star-grad" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="var(--il-hi)"/><stop offset=".45" stop-color="var(--il-bright)"/><stop offset="1" stop-color="var(--il-accent)"/>' +
+      '</linearGradient></defs>' +
+      '<g class="il-star-glow" fill="none" stroke="var(--il-accent)" stroke-width="16" stroke-linejoin="round">' + STAR_PATHS + '</g>' +
+      '<g fill="none" stroke="url(#il-star-grad)" stroke-width="6" stroke-linejoin="round">' + STAR_PATHS + '</g>' +
+      '<circle r="93" fill="none" stroke="var(--il-bright)" stroke-opacity=".18" stroke-width="1.2"/>' +
+      '<circle r="99" fill="none" stroke="var(--il-bright)" stroke-opacity=".1" stroke-width=".8" stroke-dasharray="2 6"/>' +
+    '</svg></div>';
+  var ambLayers = stage.querySelectorAll(".il-amb");
+  var bigStar = stage.querySelector(".il-bigstar");
+  var ambIndex = 0, ambUrl = "";
+
+  function coverUrl(item) {
+    if (!item) return "";
+    var m = item.metadata || {};
+    var raw = m.image_xlarge_url || m.image_large_url || m.image_url ||
+      (item.album?.images || item.images || [])[0]?.url || "";
+    if (raw.indexOf("spotify:image:") === 0) raw = "https://i.scdn.co/image/" + raw.slice(14);
+    return raw;
+  }
+
+  function updateAmbient() {
+    var url = coverUrl(player()?.data?.item);
+    if (!url || url === ambUrl) return;
+    ambUrl = url;
+    var img = new Image();
+    img.onload = function () {
+      if (ambUrl !== url) return;
+      var next = ambLayers[ambIndex ^ 1], prev = ambLayers[ambIndex];
+      next.style.backgroundImage = 'url("' + url.replace(/"/g, "%22") + '")';
+      next.classList.add("is-on");
+      prev.classList.remove("is-on");
+      ambIndex ^= 1;
+    };
+    img.src = url;
+  }
+
+  /* ---------- Cinematic FX layer ---------- */
+
+  var fx = node("div");
+  fx.id = "il-fx";
+  fx.setAttribute("aria-hidden", "true");
+  var ringSvg = '<svg viewBox="-100 -100 200 200"><g fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">' + STAR_PATHS + '</g></svg>';
+  fx.innerHTML =
+    '<div class="fx-grain"></div>' +
+    '<div class="fx-vignette"></div>' +
+    '<div class="fx-flash"></div>' +
+    '<div class="fx-sweep"></div>' +
+    '<div class="fx-ring">' + ringSvg + '</div>' +
+    '<div class="fx-ring fx-ring-2">' + ringSvg + '</div>' +
+    '<div class="fx-flare-core"></div>' +
+    '<div class="fx-flare"></div>' +
+    '<div class="fx-bar fx-bar-top"></div>' +
+    '<div class="fx-bar fx-bar-bottom"></div>';
+  var FX = {};
+  ["vignette", "flash", "sweep", "flare-core", "flare", "bar-top", "bar-bottom"].forEach(function (k) {
+    FX[k] = fx.querySelector(".fx-" + k);
+  });
+  var rings = fx.querySelectorAll(".fx-ring");
+
+  /* ---------- Brand chip (fallback opener only) ---------- */
 
   var brand = node("button", "il-brand", ICON.star + "<span>ISRAEL</span>");
   brand.id = "il-brand";
@@ -153,47 +225,51 @@
       '" style="--swatch:' + s.accent + '" aria-label="' + s.label + ' palette"><span></span><em>' + s.label + "</em></button>";
   }).join("");
 
-  var toggleHTML = [
+  var TOGGLES = [
+    { key: "hardHit", label: "Cinematic Mode", detail: "FLARES · SHOCKWAVES · LETTERBOX DROPS", cls: "il-toggle-cinema" },
+    { key: "bass", label: "Bass sync" },
+    { key: "camera", label: "Camera punch" },
+    { key: "grain", label: "Film grain" },
+    { key: "ambient", label: "Artwork backdrop" },
     { key: "star", label: "Star of David" },
-    { key: "bass", label: "Bass hits" },
     { key: "spin", label: "Star spin" },
-    { key: "viz",  label: "Visualizer" },
-    { key: "hardHit", label: "Hard Hit Mode", detail: "BASS IMPACT · LIGHT + SHAKE" }
-  ].map(function (t) {
+    { key: "viz", label: "Visualizer" }
+  ];
+  var toggleHTML = TOGGLES.map(function (t) {
     var label = t.detail
-      ? '<span class="il-toggle-copy"><strong>' + t.label + '</strong><small>' + t.detail + '</small></span>'
+      ? '<span class="il-toggle-copy"><strong>' + t.label + "</strong><small>" + t.detail + "</small></span>"
       : "<span>" + t.label + "</span>";
-    return '<button class="il-toggle' + (t.key === "hardHit" ? " il-toggle-hard-hit" : "") + '" data-toggle="' + t.key + '" aria-label="' + t.label + '" aria-pressed="false">' +
-      label + '<i></i></button>';
+    return '<button class="il-toggle' + (t.cls ? " " + t.cls : "") + '" data-toggle="' + t.key + '" aria-label="' + t.label + '" aria-pressed="false">' +
+      label + "<i></i></button>";
   }).join("");
 
   var RANGES = [
+    { key: "fxIntensity", label: "Cinema intensity", min: 0.2, max: 1.6, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
+    { key: "punch",       label: "Hit strength", min: 0, max: 0.5, step: 0.02, fmt: function (v) { return Math.round(v * 200) + "%"; } },
+    { key: "strict",      label: "Bass filter",  min: 0.3, max: 0.7, step: 0.05, fmt: function (v) { return v.toFixed(2); } },
+    { key: "offsetMs",    label: "Hit offset",   min: -300, max: 300, step: 20, fmt: function (v) { return v + "ms"; } },
     { key: "starOpacity", label: "Star opacity", min: 0, max: 1, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
     { key: "starSize",    label: "Star size",    min: 30, max: 120, step: 1, fmt: function (v) { return v + "vmin"; } },
-    { key: "spinTime",    label: "Spin time",    min: 8, max: 90, step: 1, fmt: function (v) { return v + "s"; } },
-    { key: "strict",      label: "Bass filter",  min: 0.3, max: 0.7, step: 0.05, fmt: function (v) { return v.toFixed(2); } },
-    { key: "punch",       label: "Hit strength", min: 0, max: 0.5, step: 0.02, fmt: function (v) { return Math.round(v * 100) + "%"; } },
-    { key: "offsetMs",    label: "Hit offset",   min: -300, max: 300, step: 20, fmt: function (v) { return v + "ms"; } }
+    { key: "spinTime",    label: "Spin time",    min: 8, max: 90, step: 1, fmt: function (v) { return v + "s"; } }
   ];
-
   var sliderHTML = RANGES.map(function (r) {
     return '<label class="il-slider"><span>' + r.label + ' <em data-val="' + r.key + '"></em></span>' +
       '<input type="range" data-setting="' + r.key + '" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '" aria-label="' + r.label + '" /></label>';
   }).join("");
 
-  var linksHTML = [
-    { path: "/", label: "Home" },
-    { path: "/search", label: "Search" },
-    { path: "/collection/tracks", label: "Liked Songs" }
-  ].map(function (l) {
-    return '<button class="il-link" data-nav="' + l.path + '">' + l.label + "</button>";
-  }).join("") + '<button class="il-link" data-hub="copy">' + ICON.link + " Copy track link</button>";
+  var linksHTML =
+    '<button class="il-link is-fx" data-hub="test-hit">' + ICON.bolt + " Preview hit</button>" +
+    '<button class="il-link is-fx" data-hub="test-drop">' + ICON.star + " Preview drop</button>" +
+    [{ path: "/", label: "Home" }, { path: "/search", label: "Search" }, { path: "/collection/tracks", label: "Liked Songs" }].map(function (l) {
+      return '<button class="il-link" data-nav="' + l.path + '">' + l.label + "</button>";
+    }).join("") +
+    '<button class="il-link" data-hub="copy">' + ICON.link + " Copy track link</button>";
 
   hub.innerHTML =
     '<section class="il-hub-panel" role="dialog" aria-modal="true" aria-label="Israel Hub">' +
       '<header class="il-hub-head">' +
         '<span class="il-hub-mark">' + ICON.star + "</span>" +
-        "<div><h2>Israel Hub</h2><p>Israel Custom · your listening command center</p></div>" +
+        '<div><h2>Israel Hub<span lang="he" dir="rtl">ישראל</span></h2><p>Cinema Edition · listening command center</p></div>' +
         '<button class="il-hub-close" data-hub="close" aria-label="Close hub">' + ICON.close + "</button>" +
       "</header>" +
       '<div class="il-hub-body">' +
@@ -218,18 +294,18 @@
           "</div>" +
         "</div>" +
         '<div class="il-hub-side">' +
-          "<h4>Visual identity</h4>" +
-          '<div class="il-swatches">' + swatchHTML + "</div>" +
-          "<h4>Atmosphere</h4>" +
+          "<h4>Cinema</h4>" +
           '<div class="il-hub-toggles">' + toggleHTML + "</div>" +
-          "<h4>Star dynamics</h4>" +
+          "<h4>Dynamics</h4>" +
           '<div class="il-sliders">' + sliderHTML + "</div>" +
-          "<h4>Navigate</h4>" +
+          "<h4>Palette</h4>" +
+          '<div class="il-swatches">' + swatchHTML + "</div>" +
+          "<h4>Quick actions</h4>" +
           '<div class="il-hub-links">' + linksHTML + "</div>" +
-          '<p class="il-hub-note">Transport buttons use Spotify normally. Everything else is theme-only.</p>' +
+          '<p class="il-hub-note">Transport buttons control Spotify normally. Everything else is visual only.</p>' +
         "</div>" +
       "</div>" +
-      "<footer class=\"il-hub-foot\">Alt+I star · Alt+P palette · Alt+B bass · Alt+Shift+B HARD HIT · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>" +
+      '<footer class="il-hub-foot">Alt+Shift+B cinema · Alt+Shift+D preview drop · Alt+B bass · Alt+I star · Alt+P palette · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>' +
     "</section>";
 
   var hubVisible = function () { return !hub.hidden; };
@@ -251,9 +327,9 @@
     if (!title || !artist || !cover || !play) return;
 
     if (item) {
-      title.textContent = item.name || "Untitled";
-      artist.textContent = (item.artists || []).map(function (a) { return a.name; }).join(", ") || "Unknown artist";
-      var img = (item.album?.images || item.images || [])[0]?.url;
+      title.textContent = item.name || item.metadata?.title || "Untitled";
+      artist.textContent = (item.artists || []).map(function (a) { return a.name; }).join(", ") || item.metadata?.artist_name || "Unknown artist";
+      var img = coverUrl(item);
       if (img) { cover.src = img; cover.style.opacity = "1"; }
       else { cover.removeAttribute("src"); cover.style.opacity = "0"; }
     } else {
@@ -279,15 +355,15 @@
   }
 
   hub.addEventListener("click", function (e) {
+    if (e.target === hub) { toggleHub(false); return; }
     var t = e.target.closest("button");
     if (!t) return;
-    if (t === hub) { toggleHub(false); return; }
 
     var pal = t.dataset.palette;
     if (pal) {
       settings.scheme = pal;
       save(); applySettings();
-      toast(currentScheme().label + " palette");
+      toast(currentScheme().label);
       return;
     }
     var tg = t.dataset.toggle;
@@ -296,12 +372,14 @@
     var nav2 = t.dataset.nav;
     if (nav2) {
       try { sp()?.Platform?.History?.push(nav2); toggleHub(false); }
-      catch { toast("Navigation unavailable"); }
+      catch (err) { toast("Navigation unavailable"); }
       return;
     }
 
     switch (t.dataset.hub) {
       case "close": toggleHub(false); break;
+      case "test-hit": cinema({ power: 0.85, length: 300, tier: 2 }, true); break;
+      case "test-drop": cinema({ power: 1, length: 420, tier: 3 }, true); break;
       case "copy": {
         var uri = player()?.data?.item?.uri || "";
         var id = uri.split(":").pop();
@@ -312,7 +390,7 @@
               function () { toast("Track link copied"); },
               function () { toast("Could not copy link"); }
             );
-          } catch { toast("Could not copy link"); }
+          } catch (err) { toast("Could not copy link"); }
         } else toast("No track to copy");
         break;
       }
@@ -331,18 +409,14 @@
       var dur = player()?.getDuration?.() || 0;
       if (dur) player()?.seek?.(Number(input.value) / 1000);
     } else if (input.id === "il-volume") {
-      var v = Number(input.value) / 100;
-      player()?.setVolume?.(v);
+      player()?.setVolume?.(Number(input.value) / 100);
       var label = document.getElementById("il-volval");
       if (label) label.textContent = input.value + "%";
     } else if (input.dataset.setting) {
       settings[input.dataset.setting] = Number(input.value);
       save(); applySettings();
+      if (input.dataset.setting === "strict") { maps.clear(); loadSong(true); }
     }
-  });
-
-  hub.addEventListener("click", function (e) {
-    if (e.target === hub) toggleHub(false);
   });
 
   function syncControlUI() {
@@ -356,11 +430,11 @@
       var input = hub.querySelector('[data-setting="' + r.key + '"]');
       var label = hub.querySelector('[data-val="' + r.key + '"]');
       if (input) input.value = settings[r.key];
-      if (label) label.textContent = r.fmt(settings[r.key]);
+      if (label) label.textContent = r.fmt(Number(settings[r.key]));
     });
   }
 
-  /* ---------- Waveform visualizer ---------- */
+  /* ---------- Waveform data ---------- */
 
   var WAVEFORM = 237; // Spotify metadata extension id for the 3-band waveform
   var waves = new Map();     // uri -> Promise<wave|null>
@@ -369,7 +443,7 @@
 
   function metadata() {
     try { return sp()?.Platform?.Registry?.resolve(Symbol.for("MetadataExtensions")); }
-    catch { return null; }
+    catch (e) { return null; }
   }
 
   function timeout(promise, ms) {
@@ -386,7 +460,7 @@
       try {
         var wave = (await timeout(ext.fetch([uri, WAVEFORM]), 8000))?.[uri]?.[WAVEFORM];
         if (wave?.lows?.length && wave.sampleWindowSizeMs > 0) return wave;
-      } catch { /* try again */ }
+      } catch (e) { /* try again */ }
     }
     return null;
   }
@@ -396,11 +470,7 @@
       if (waves.size > 30) { var old = waves.keys().next().value; waves.delete(old); waveCache.delete(old); }
       var request = readWave(uri).then(function (w) {
         if (w) waveCache.set(uri, w);
-        else {
-          // A temporary missing registry/metadata response must never become
-          // a permanent cached failure for this track.
-          waves.delete(uri);
-        }
+        else waves.delete(uri); // never cache a transient failure
         return w;
       }, function () {
         waves.delete(uri);
@@ -411,7 +481,9 @@
     return waves.get(uri);
   }
 
-  var vizVals = new Array(48).fill(0);
+  /* ---------- Hub visualizer ---------- */
+
+  var vizVals = new Array(56).fill(0);
   var vizAccent = "#a9ceff", vizAccentScheme = "";
 
   function drawViz() {
@@ -436,36 +508,30 @@
       vizAccent = getComputedStyle(document.documentElement).getPropertyValue("--il-bright").trim() || "#a9ceff";
       vizAccentScheme = settings.scheme;
     }
-    var barW = cssW / vizVals.length;
+    // Mirrored bars around the centre line: a cinematic "audio waveform" look.
+    var n = vizVals.length, barW = cssW / n, mid = cssH / 2;
     ctx.fillStyle = vizAccent;
-    // Canvas shadows force an expensive blur pass for every bar on every frame.
-    // The bright fill and alpha already give the waveform enough contrast.
-    ctx.shadowBlur = 0;
-
     vizVals.forEach(function (_, j) {
-      var band = bands[Math.floor(j / (vizVals.length / 3))] || wave.lows;
+      var d = Math.abs(j - (n - 1) / 2) / (n / 2);           // 0 centre .. 1 edges
+      var band = bands[Math.min(2, Math.floor(d * 3))] || wave.lows;
       var at = Math.min(band.length - 1, idx + ((j * 7) % 11));
-      var target = Math.max(0, Math.min(1, band[at] || 0));
-      vizVals[j] += (target - vizVals[j]) * 0.28;
-      var h = Math.max(2, vizVals[j] * cssH * (settings.hardHit ? 0.9 : 0.68));
-      ctx.globalAlpha = settings.hardHit ? 0.48 + 0.52 * vizVals[j] : 0.28 + 0.72 * vizVals[j];
-      ctx.fillRect(j * barW + 1, cssH - h, Math.max(1, barW - 2), h);
+      var target = clamp(band[at] || 0, 0, 1) * (1 - d * 0.45);
+      vizVals[j] += (target - vizVals[j]) * 0.3;
+      var h = Math.max(1.5, vizVals[j] * mid * 0.95);
+      ctx.globalAlpha = 0.25 + 0.75 * vizVals[j];
+      ctx.fillRect(j * barW + 1, mid - h, Math.max(1, barW - 2.5), h * 2);
     });
     ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
   }
 
-  // Animation loops only run while the app is visible and their UI is needed.
+  // Loops only run while the app is visible and their UI is needed.
   var appVisible = !document.hidden;
   if (!appVisible) document.documentElement.dataset.ilAppHidden = "true";
   var hubRaf = 0, lastHubTick = 0, lastHubDraw = 0;
   function hubFrame(ts) {
     hubRaf = 0;
     if (!appVisible || document.hidden || !hubVisible()) return;
-    if (ts - lastHubDraw >= 1000 / 30) {
-      drawViz();
-      lastHubDraw = ts;
-    }
+    if (ts - lastHubDraw >= 1000 / 30) { drawViz(); lastHubDraw = ts; }
     if (ts - lastHubTick >= 120) {
       lastHubTick = ts;
       var p = player();
@@ -475,7 +541,7 @@
         var elapsed = document.getElementById("il-elapsed");
         var total = document.getElementById("il-total");
         var vol = document.getElementById("il-volume");
-        if (seek) seek.value = dur ? Math.round((pos / dur) * 1000) : 0;
+        if (seek && document.activeElement !== seek) seek.value = dur ? Math.round((pos / dur) * 1000) : 0;
         if (elapsed) elapsed.textContent = p.formatTime?.(pos) || "0:00";
         if (total) total.textContent = p.formatTime?.(dur) || "0:00";
         if (vol && document.activeElement !== vol) vol.value = Math.round(safeCall(p, "getVolume", 0.7) * 100);
@@ -492,11 +558,8 @@
     }
     hubRaf = requestAnimationFrame(hubFrame);
   }
-
   function startHubLoop() {
-    if (!hubRaf && appVisible && !document.hidden && hubVisible()) {
-      hubRaf = requestAnimationFrame(hubFrame);
-    }
+    if (!hubRaf && appVisible && !document.hidden && hubVisible()) hubRaf = requestAnimationFrame(hubFrame);
   }
   function stopHubLoop() {
     if (hubRaf) cancelAnimationFrame(hubRaf);
@@ -505,9 +568,18 @@
 
   /* ---------- Interaction ---------- */
 
+  var LABELS = {
+    star: ["Star of David on", "Star of David off"],
+    spin: ["Star spinning", "Star held still"],
+    viz: ["Visualizer on", "Visualizer off"],
+    ambient: ["Artwork backdrop on", "Artwork backdrop off"],
+    grain: ["Film grain on", "Film grain off"],
+    camera: ["Camera punch on", "Camera punch off"],
+    hardHit: ["Cinematic Mode · on", "Cinematic Mode · off"]
+  };
+
   function activate(key) {
     switch (key) {
-      case "star": settings.star = !settings.star; toast(settings.star ? "Star of David on" : "Star of David off"); break;
       case "bass":
         settings.bass = !settings.bass;
         if (!settings.bass) {
@@ -516,22 +588,20 @@
           stopSongLoop();
           clearSongRetry();
         } else loadSong(true);
-        toast(settings.bass ? "Bass hits on" : "Bass hits off");
+        toast(settings.bass ? "Bass sync on" : "Bass sync off");
         break;
-      case "hardHit":
-        settings.hardHit = !settings.hardHit;
-        toast(settings.hardHit ? "HARD HIT MODE · MAX POWER" : "Hard Hit Mode off");
-        break;
-      case "spin": settings.spin = !settings.spin; toast(settings.spin ? "Star spinning" : "Star held still"); break;
-      case "viz": settings.viz = !settings.viz; toast(settings.viz ? "Visualizer on" : "Visualizer off"); break;
       case "scheme": {
         var i = SCHEMES.findIndex(function (s) { return s.id === settings.scheme; });
         settings.scheme = SCHEMES[(i + 1) % SCHEMES.length].id;
-        toast(currentScheme().label + " palette");
+        toast(currentScheme().label);
         break;
       }
       case "info": toggleHelp(); return;
-      default: return;
+      default:
+        if (!LABELS[key]) return;
+        settings[key] = !settings[key];
+        toast(LABELS[key][settings[key] ? 0 : 1]);
+        if (key === "hardHit" && settings.hardHit) setTimeout(function () { cinema({ power: 1, length: 420, tier: 3 }, true); }, 120);
     }
     save();
     applySettings();
@@ -539,25 +609,22 @@
 
   function onKey(e) {
     if (e.ctrlKey && e.altKey && !e.metaKey && !e.shiftKey && player()) {
-      var step = e.key === "ArrowRight" || e.key === "ArrowLeft";
-      var volKey = e.key === "ArrowUp" || e.key === "ArrowDown";
-      if (step) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
         e.preventDefault();
-        var delta = e.key === "ArrowRight" ? 10000 : -10000;
-        player()?.seek?.(Math.max(0, safeProgress() + delta));
+        player()?.seek?.(Math.max(0, safeProgress() + (e.key === "ArrowRight" ? 10000 : -10000)));
         return;
       }
-      if (volKey) {
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
         e.preventDefault();
         var level = safeCall(player(), "getVolume", 0.5);
-        player()?.setVolume?.(Math.min(1, Math.max(0, level + (e.key === "ArrowUp" ? 0.1 : -0.1))));
+        player()?.setVolume?.(clamp(level + (e.key === "ArrowUp" ? 0.1 : -0.1), 0, 1));
         return;
       }
     }
-    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "b") {
-      e.preventDefault();
-      activate("hardHit");
-      return;
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      var k = e.key.toLowerCase();
+      if (k === "b") { e.preventDefault(); activate("hardHit"); return; }
+      if (k === "d") { e.preventDefault(); cinema({ power: 1, length: 420, tier: 3 }, true); return; }
     }
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     var map = { i: "star", p: "scheme", b: "bass", s: "spin", h: "info" };
@@ -575,19 +642,19 @@
   help.innerHTML =
     '<section class="il-card" role="dialog" aria-modal="true" aria-label="Israel theme help">' +
       '<header class="il-card-head"><span class="il-card-star">' + ICON.star + "</span>" +
-        "<div><h2>Israel Custom</h2><p>A whole custom layer on top of Spotify.</p></div>" +
+        "<div><h2>Israel · Cinema</h2><p>A full custom layer on top of Spotify.</p></div>" +
         '<button class="il-card-close" type="button" data-il-close aria-label="Close">' + ICON.close + "</button></header>" +
       '<div class="il-card-grid">' +
+        "<div><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd><span>Cinematic Mode</span></div>" +
+        "<div><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>D</kbd><span>Preview a drop</span></div>" +
+        "<div><kbd>Alt</kbd>+<kbd>B</kbd><span>Bass sync</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>I</kbd><span>Star of David</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>P</kbd><span>Palette</span></div>" +
-        "<div><kbd>Alt</kbd>+<kbd>B</kbd><span>Bass hits</span></div>" +
-        "<div><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd><span>Hard Hit Mode</span></div>" +
         "<div><kbd>Alt</kbd>+<kbd>S</kbd><span>Star spin</span></div>" +
-        "<div><kbd>Alt</kbd>+<kbd>H</kbd><span>This panel</span></div>" +
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←→</kbd><span>Seek 10s</span></div>" +
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑↓</kbd><span>Volume</span></div>" +
       "</div>" +
-      '<p class="il-card-note">The star in the top bar opens the hub, which has its own transport, visualizer, palette swatches and live sliders. Hard Hit Mode adds a brief, subtle whole-interface shake, synchronized edge-light pulses and a stronger Star of David flash on bass hits. Palettes: Gold · Blue · Ivory.</p>' +
+      '<p class="il-card-note">The star in the top bar opens the Israel Hub. Cinematic Mode reads each track\'s bass ahead of time: ordinary kicks pulse the star and flag stripes, heavy hits fire an anamorphic flare and a Star of David shockwave, and drops close the letterbox, sweep light across the screen and punch the camera.</p>' +
       '<footer class="il-card-foot"><button type="button" data-il-reset>Reset theme settings</button>' +
         '<button type="button" class="il-primary" data-il-close>Done</button></footer>' +
     "</section>";
@@ -615,11 +682,9 @@
   /* ---------- Apply visual state ---------- */
 
   function syncSpeed() {
-    // Let CSS own the continuous rotation. Updating Web Animations objects
-    // directly was fragile for pseudo-elements on some Spotify/Chromium builds.
     var rate = isPlaying() ? 1 : Math.max(0.05, Number(settings.pausedSpeed) || 0.2);
     var duration = Math.max(1, Number(settings.spinTime) || 54) / rate;
-    document.documentElement.style.setProperty("--il-spin-duration", duration + "s");
+    bigStar.style.setProperty("--il-spin-duration", duration + "s");
   }
 
   function applySettings() {
@@ -629,9 +694,14 @@
     r.dataset.ilSpin = settings.spin ? "on" : "off";
     r.dataset.ilViz = settings.viz ? "on" : "off";
     r.dataset.ilHardHit = settings.hardHit ? "on" : "off";
+    r.dataset.ilGrain = settings.grain ? "on" : "off";
+    r.dataset.ilCamera = settings.camera ? "on" : "off";
+    r.dataset.ilAmbient = settings.ambient ? "on" : "off";
     r.style.setProperty("--il-star-opacity", String(settings.starOpacity));
     r.style.setProperty("--il-star-size", settings.starSize + "vmin");
     r.style.setProperty("--il-spin-time", settings.spinTime + "s");
+    r.style.setProperty("--il-fx", String(settings.fxIntensity));
+    vizAccentScheme = "";
     syncControlUI();
     syncSpeed();
     if (window.israelGold) window.israelGold.settings = settings;
@@ -643,22 +713,22 @@
     }
   }
 
-  /* ---------- Startup intro ---------- */
+  /* ---------- Opening titles ---------- */
 
   function intro() {
-    if (!settings.intro) return;
-    if (document.getElementById("il-intro")) return;
+    if (!settings.intro || document.getElementById("il-intro")) return;
     var overlay = node("div");
     overlay.id = "il-intro";
     overlay.innerHTML =
-      '<svg viewBox="-100 -100 200 200" fill="none">' +
-        '<path pathLength="1" d="M0-80 69.3 40H-69.3Z"/><path pathLength="1" d="M0 80 69.3-40H-69.3Z"/>' +
-      "</svg>";
+      '<div class="il-intro-inner">' +
+        '<svg viewBox="-100 -100 200 200" fill="none"><path pathLength="1" d="M0-80 69.3 40H-69.3Z"/><path pathLength="1" d="M0 80 69.3-40H-69.3Z"/></svg>' +
+        '<div class="il-intro-title">ISRAEL</div>' +
+      "</div>";
     document.body.appendChild(overlay);
-    setTimeout(function () { overlay.remove(); }, 2600);
+    setTimeout(function () { overlay.remove(); }, 3000);
   }
 
-  /* ---------- Bass hits ---------- */
+  /* ---------- Bass map (per track, ahead of time) ---------- */
 
   function bassMap(wave) {
     var w = wave.sampleWindowSizeMs, n = wave.lows.length;
@@ -670,7 +740,7 @@
       var top = Array.from(band).sort(function (a, b) { return a - b; })[Math.floor(n * 0.995)] || 1;
       return Array.from(band, function (v, i) {
         for (var j = Math.max(0, i - hold); j < i; j++) v = Math.max(v, band[j]);
-        return Math.min(1, Math.max(0, v / top));
+        return clamp(v / top, 0, 1);
       });
     };
     var rises = function (band) {
@@ -716,7 +786,7 @@
       while (start > 0 && start > f.i - span && low[start - 1] > edge) start--;
       var t = (start + 0.5) * w;
       var weight = 0.6 * (f.rise / bass.rise) + 0.4 * (f.level / bass.level);
-      var power = Math.min(1, Math.max(0.25, 0.25 + 0.75 * (weight - 0.5) / 0.55));
+      var power = clamp(0.25 + 0.75 * (weight - 0.5) / 0.55, 0.25, 1);
       var end = f.i;
       while (end < n - 1 && (end - f.i) * w < 700 && low[end + 1] > f.level * 0.45) end++;
       var hit = { t: t, power: power, length: Math.min(700, Math.max(180, (end - start + 1) * w * 1.4)) };
@@ -727,6 +797,31 @@
     hits.forEach(function (h, k) {
       if (hits[k + 1]) h.length = Math.max(100, Math.min(h.length, hits[k + 1].t - h.t - 10));
     });
+    return classify(hits);
+  }
+
+  // Tiers: 1 = kick, 2 = heavy hit, 3 = drop. A drop is a strong hit that
+  // lands after a quiet stretch (the classic "silence, then the beat comes
+  // back"), or the first strong hit of the track; drops are spaced out so
+  // they stay special.
+  function classify(hits) {
+    if (!hits.length) return hits;
+    var powers = hits.map(function (h) { return h.power; }).sort(function (a, b) { return a - b; });
+    var q = function (p) { return powers[Math.min(powers.length - 1, Math.floor(powers.length * p))]; };
+    var p50 = q(0.5), p78 = q(0.78);
+    var lastDrop = -1e9;
+    hits.forEach(function (h, k) {
+      var gap = k ? h.t - hits[k - 1].t : 1e9;
+      // Local density: how busy the 2 s before this hit were.
+      var busy = 0;
+      for (var j = k - 1; j >= 0 && h.t - hits[j].t < 2000; j--) busy++;
+      h.tier = h.power >= p78 ? 2 : 1;
+      var afterQuiet = gap >= 1400 || (busy <= 1 && gap >= 900);
+      if (h.power >= p50 && afterQuiet && h.t - lastDrop >= 9000) {
+        h.tier = 3;
+        lastDrop = h.t;
+      }
+    });
     return hits;
   }
 
@@ -734,13 +829,8 @@
     if (!maps.has(uri)) {
       if (maps.size > 30) maps.delete(maps.keys().next().value);
       var mapped = waveFor(uri).then(function (wave) {
-        if (!wave) {
-          maps.delete(uri);
-          return { hits: [], available: false };
-        }
-        if (wave.sampleWindowSizeMs > 130) {
-          return { hits: [], available: true };
-        }
+        if (!wave) { maps.delete(uri); return { hits: [], available: false }; }
+        if (wave.sampleWindowSizeMs > 130) return { hits: [], available: true };
         return { hits: bassMap(wave), available: true };
       }, function () {
         maps.delete(uri);
@@ -765,7 +855,6 @@
       songRetryTimer = 0;
       var current = player()?.data?.item?.uri;
       if (current !== uri || song.uri !== uri || !settings.bass || !isPlaying() || document.hidden || !appVisible) return;
-      // Retry the same track after transient metadata-extension failures.
       loadSong(true);
     }, delay || 3500);
   }
@@ -806,7 +895,6 @@
     songRaf = 0;
     var hits = song.hits;
     if (!ready || !appVisible || document.hidden || !settings.bass || !hits.length || !isPlaying()) return;
-    // Keep a frame queued only during active playback with mapped bass hits.
     songRaf = requestAnimationFrame(frame);
     var t = safeProgress() - settings.offsetMs + 10;
     var lo = 0, hi = hits.length;
@@ -821,123 +909,175 @@
     if (hits[index] === lastHit && now - lastAt < 400) return;
     lastHit = hits[index];
     lastAt = now;
-    slam(lastHit);
+    cinema(lastHit, false);
   }
 
-  var running = [];
-  function playAnimation(el, frames, options) {
+  /* ---------- The cinematic director ---------- */
+
+  // One running animation per channel: a new hit replaces the previous one on
+  // the same element instead of piling up, while different channels overlap
+  // freely (a drop's letterbox keeps holding through the next kicks).
+  var channels = new Map();
+  function play(key, el, frames, options) {
     if (!el || typeof el.animate !== "function") return null;
+    var prev = channels.get(key);
+    if (prev) { try { prev.cancel(); } catch (e) { /* finished */ } }
     try {
-      var animation = el.animate(frames, Object.assign({ fill: "none" }, options || {}));
-      running.push(animation);
-      animation.onfinish = function () {
-        running = running.filter(function (item) { return item !== animation; });
-      };
-      animation.oncancel = function () {
-        running = running.filter(function (item) { return item !== animation; });
-      };
-      return animation;
-    } catch { return null; }
+      var a = el.animate(frames, Object.assign({ fill: "none", composite: "replace" }, options || {}));
+      channels.set(key, a);
+      a.onfinish = a.oncancel = function () { if (channels.get(key) === a) channels.delete(key); };
+      return a;
+    } catch (e) { return null; }
+  }
+  function cancelAll() {
+    channels.forEach(function (a) { try { a.cancel(); } catch (e) { /* finished */ } });
+    channels.clear();
   }
 
-  function slam(hit) {
-    // Replace only this theme's previous hit effects. The CSS il-spin animation
-    // is not in this list, so bass pulses can never cancel the star's rotation.
-    running.forEach(function (a) { try { a.cancel(); } catch { /* already finished */ } });
-    running = [];
+  var lastRingAt = 0, ringFlip = 0, lastDropAt = 0;
+  var EASE_OUT = "cubic-bezier(.16,.84,.24,1)";
+  var EASE_HIT = "cubic-bezier(.12,.9,.2,1)";
 
-    var hard = !!settings.hardHit;
-    var power = Math.max(0.35, Math.min(1.45, hit.power || 0.6));
-    var duration = Math.max(190, Math.min(420, (hit.length || 220) * (hard ? 1.18 : 0.9)));
-    var ease = "cubic-bezier(.16,.72,.24,1)";
-    var main = mainView();
+  function cinema(hit, preview) {
+    if (!appVisible || document.hidden) return;
+    var now = performance.now();
+    var cine = !!settings.hardHit || preview;
+    var calm = reduceMotion();
+    var strength = clamp(0.45 + Number(settings.punch) * 2.2, 0.45, 1.55); // punch 0.3 -> 1.11
+    var fxk = clamp(Number(settings.fxIntensity) || 1, 0.2, 1.6);
+    var P = clamp((hit.power || 0.6) * strength, 0.2, 1.6);
+    var tier = hit.tier || (hit.power >= 0.8 ? 2 : 1);
+    if (tier === 3 && !preview && now - lastDropAt < 6000) tier = 2;
+    var dur = clamp((hit.length || 240) * 1.15, 200, 460);
 
-    // Beat-reactive main Star of David: animate its independent scale + opacity
-    // properties. Its transform remains dedicated to continuous CSS rotation.
-    if (main && settings.star) {
-      var rest = hard
-        ? Math.min(0.55, settings.starOpacity * 0.4 + 0.12)
-        : Math.max(0.035, settings.starOpacity * 0.32);
-      var peak = Math.min(hard ? 1.0 : 0.7, rest + (hard ? 0.6 : 0.35) * power);
-      var scale = hard ? 1 + 0.45 * power : 1 + 0.22 * power;
-      playAnimation(main, [
-        { opacity: rest, scale: 1 },
-        { opacity: peak, scale: scale, offset: 0.13 },
-        { opacity: rest + (peak - rest) * 0.18, scale: 1.012 },
-        { opacity: rest, scale: 1 }
-      ], { duration: duration, easing: ease, pseudoElement: "::before", composite: "replace" });
+    // 1. The big Star of David breathes on every kick (scale + opacity only;
+    //    its rotation lives on the inner svg and is never interrupted).
+    if (settings.star) {
+      var rest = Number(settings.starOpacity);
+      var peakOp = clamp(rest + (cine ? 0.38 : 0.22) * P, 0, 1);
+      var sc = 1 + (cine ? 0.09 : 0.05) * P * (tier === 3 ? 1.8 : 1);
+      play("star", bigStar, [
+        { opacity: rest, transform: "scale(1)" },
+        { opacity: peakOp, transform: "scale(" + sc.toFixed(3) + ")", offset: 0.14 },
+        { opacity: rest + (peakOp - rest) * 0.2, transform: "scale(" + (1 + (sc - 1) * 0.15).toFixed(3) + ")", offset: 0.55 },
+        { opacity: rest, transform: "scale(1)" }
+      ], { duration: dur * (tier === 3 ? 2.2 : 1.4), easing: EASE_OUT });
     }
 
-    // Strong thump on navigation and player dock, like the original edition.
-    var thump = [{ scale: "1 " + (1 + 1.4 * power) }, { scale: "1 1" }];
-    playAnimation(document.querySelector(".Root__globalNav"), thump, { duration: duration, pseudoElement: "::after" });
-    playAnimation(document.querySelector(".Root__nav-bar"), thump, { duration: duration, pseudoElement: "::before" });
-    playAnimation(document.querySelector(".Root__now-playing-bar"), thump, { duration: duration, pseudoElement: "::before" });
-    playAnimation(document.querySelector(".Root__now-playing-bar"), [
-      { opacity: 0.35 + 0.5 * power }, { opacity: 0.12 }
-    ], { duration: duration, pseudoElement: "::after" });
-    playAnimation(document.querySelector('[data-testid="control-button-playpause"]'),
-      [{ scale: 1 + 0.14 * power }, { scale: 1 }], { duration: duration });
+    // 2. Flag stripes flare.
+    var stripe = [
+      { opacity: 1, transform: "scaleY(" + (1 + 1.6 * P).toFixed(2) + ")" },
+      { opacity: 0.85, transform: "scaleY(1)" }
+    ];
+    play("stripe-top", document.querySelector(".Root__globalNav"), stripe, { duration: dur, easing: EASE_OUT, pseudoElement: "::after" });
+    play("stripe-bot", document.querySelector(".Root__now-playing-bar"), stripe, { duration: dur, easing: EASE_OUT, pseudoElement: "::before" });
 
-    // A synchronized pulse on the Hub's own large star, without filter blur.
-    var hubStar = hub.querySelector(".il-hub-star");
-    if (hard && hubStar && hubVisible()) {
-      playAnimation(hubStar, [
-        { scale: 1, opacity: 0.14 },
-        { scale: 1.08, opacity: 0.34, offset: 0.14 },
-        { scale: 1.025, opacity: 0.2, offset: 0.55 },
-        { scale: 1, opacity: 0.14 }
-      ], { duration: duration, easing: ease, composite: "replace" });
+    // 3. Player Star button pulse.
+    play("playbtn", document.querySelector('.Root__now-playing-bar [data-testid="control-button-playpause"]'),
+      [{ transform: "scale(" + (1 + 0.12 * P).toFixed(3) + ")" }, { transform: "scale(1)" }],
+      { duration: Math.min(320, dur), easing: EASE_OUT });
+
+    if (!cine) return;
+
+    // ---- Cinematic Mode ----
+    var vigBase = 0.35 * fxk;
+
+    // 4. Exposure: edges crush, centre blooms.
+    play("vignette", FX.vignette, [
+      { opacity: vigBase },
+      { opacity: clamp(vigBase + 0.45 * P * fxk, 0, 1), offset: 0.12 },
+      { opacity: vigBase }
+    ], { duration: dur * 1.3, easing: EASE_OUT });
+    play("flash", FX.flash, [
+      { opacity: 0 },
+      { opacity: clamp((tier === 3 ? 0.75 : 0.22 + 0.2 * P) * fxk, 0, 1), offset: 0.08 },
+      { opacity: 0 }
+    ], { duration: dur * (tier === 3 ? 2 : 1.1), easing: EASE_OUT });
+
+    // 5. Anamorphic lens flare on every hit, stronger with power.
+    var flareW = 0.55 + 0.45 * Math.min(1, P);
+    play("flare", FX.flare, [
+      { opacity: 0, transform: "scaleX(" + (flareW * 0.35).toFixed(3) + ") scaleY(.6)" },
+      { opacity: clamp((0.55 + 0.4 * P) * fxk, 0, 1), transform: "scaleX(" + flareW.toFixed(3) + ") scaleY(" + (1 + 0.8 * P).toFixed(2) + ")", offset: 0.1 },
+      { opacity: 0, transform: "scaleX(" + (flareW * 1.15).toFixed(3) + ") scaleY(.4)" }
+    ], { duration: dur * 1.6, easing: EASE_OUT });
+
+    // 6. Heavy hits and drops: Star of David shockwave + flare core.
+    if (tier >= 2 && (now - lastRingAt > 320 || tier === 3)) {
+      lastRingAt = now;
+      var ring = rings[ringFlip ^= 1];
+      var spin = (ringFlip ? 1 : -1) * (tier === 3 ? 40 : 18);
+      play("ring" + ringFlip, ring, [
+        { opacity: clamp(0.9 * fxk, 0, 1), transform: "scale(.35) rotate(0deg)" },
+        { opacity: 0, transform: "scale(" + (tier === 3 ? 2.6 : 1.7) + ") rotate(" + spin + "deg)" }
+      ], { duration: tier === 3 ? 1100 : 720, easing: EASE_OUT });
+      play("core", FX["flare-core"], [
+        { opacity: 0, transform: "scale(.4)" },
+        { opacity: clamp(0.85 * fxk, 0, 1), transform: "scale(1)", offset: 0.1 },
+        { opacity: 0, transform: "scale(1.6)" }
+      ], { duration: 520, easing: EASE_OUT });
     }
 
-    // The full fixed player dock gets a clearly visible but restrained double
-    // kick. Hard Hit is an explicit opt-in; even with OS reduced-motion enabled
-    // we retain a minimal 1px feedback rather than silently disabling the hit.
-    var playerBar = document.querySelector(".Root__now-playing-bar");
-    if (hard && playerBar) {
-      var reduceMotion = false;
-      try { reduceMotion = !!window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { /* unavailable */ }
-      var kick = reduceMotion ? 1.0 : Math.min(3.0, 1.65 + power * 0.9);
-      var side = reduceMotion ? 0.35 : Math.min(1.25, 0.35 + power * 0.55);
-      playAnimation(playerBar, [
+    // 7. Camera punch (whole client, compositor-only, very short).
+    if (settings.camera && !calm && (tier >= 2 || P > 0.75)) {
+      var push = (tier === 3 ? 0.03 : 0.012) * Math.min(1.3, P) * fxk;
+      var root = document.querySelector(".Root__top-container");
+      play("camera", root, [
+        { transform: "scale(1)" },
+        { transform: "scale(" + (1 + push).toFixed(4) + ")", offset: 0.12 },
+        { transform: "scale(" + (1 - push * 0.12).toFixed(4) + ")", offset: 0.45 },
+        { transform: "scale(1)" }
+      ], { duration: tier === 3 ? 620 : 300, easing: EASE_HIT });
+    }
+
+    // 8. The drop: letterbox closes in, light sweeps across, the star rings twice.
+    if (tier === 3) {
+      lastDropAt = now;
+      var hold = 900 * Math.min(1.2, fxk);
+      var barFrames = [
+        { transform: "scaleY(0)" },
+        { transform: "scaleY(1)", offset: 0.12 },
+        { transform: "scaleY(1)", offset: 0.7 },
+        { transform: "scaleY(0)" }
+      ];
+      play("bar-top", FX["bar-top"], barFrames, { duration: hold + 600, easing: "cubic-bezier(.7,0,.2,1)" });
+      play("bar-bot", FX["bar-bottom"], barFrames, { duration: hold + 600, easing: "cubic-bezier(.7,0,.2,1)" });
+      play("sweep", FX.sweep, [
+        { opacity: 0, transform: "translateX(-90vw) skewX(-18deg)" },
+        { opacity: clamp(0.95 * fxk, 0, 1), transform: "translateX(-20vw) skewX(-18deg)", offset: 0.35 },
+        { opacity: 0, transform: "translateX(90vw) skewX(-18deg)" }
+      ], { duration: 900, easing: "cubic-bezier(.4,0,.2,1)" });
+      setTimeout(function () {
+        var r2 = rings[ringFlip ^= 1];
+        play("ring" + ringFlip, r2, [
+          { opacity: clamp(0.7 * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
+          { opacity: 0, transform: "scale(2.1) rotate(-30deg)" }
+        ], { duration: 1000, easing: EASE_OUT });
+      }, 140);
+    }
+
+    // 9. Player capsule kick (kept from the original Hard Hit Mode, a bit deeper).
+    var capsule = document.querySelector(".main-nowPlayingBar-container");
+    if (capsule && !calm) {
+      var kick = Math.min(4, (1.4 + P * 1.6) * (tier === 3 ? 1.4 : 1));
+      play("capsule", capsule, [
         { transform: "translate3d(0,0,0)" },
         { transform: "translate3d(0," + (-kick).toFixed(2) + "px,0)", offset: 0.16 },
-        { transform: "translate3d(" + side.toFixed(2) + "px," + (kick * 0.22).toFixed(2) + "px,0)", offset: 0.34 },
-        { transform: "translate3d(" + (-side * 0.72).toFixed(2) + "px,0,0)", offset: 0.56 },
+        { transform: "translate3d(0," + (kick * 0.25).toFixed(2) + "px,0)", offset: 0.45 },
         { transform: "translate3d(0,0,0)" }
-      ], { duration: reduceMotion ? 150 : 205, easing: ease, composite: "replace" });
-
-      // Flash the dock's existing light overlay by opacity only; no animated
-      // box-shadow/filter and no layout reads.
-      playAnimation(playerBar, [
-        { opacity: 0.10 },
-        { opacity: 0.34, offset: 0.16 },
-        { opacity: 0.16, offset: 0.54 },
-        { opacity: 0.10 }
-      ], { duration: duration, easing: ease, pseudoElement: "::after", composite: "replace" });
+      ], { duration: 240, easing: EASE_HIT });
     }
 
-    // The playing Star button in the dock also receives a compact light pulse.
-    if (hard) {
-      var playButton = document.querySelector('.Root__now-playing-bar [data-testid="control-button-playpause"][aria-label="Pause"], .Root__now-playing-bar button[aria-label="Pause"]');
-      if (playButton) {
-        playAnimation(playButton, [
-          { scale: 1, opacity: 1 },
-          { scale: 1.13, opacity: 1, offset: 0.16 },
-          { scale: 1.025, opacity: 0.94, offset: 0.58 },
-          { scale: 1, opacity: 1 }
-        ], { duration: Math.min(320, duration), easing: ease, composite: "replace" });
-      }
-    }
-
-    // Artwork gets a small lift only while the Hub is open (never the whole page).
-    var cover = hard && hubVisible() ? document.getElementById("il-cover") : null;
-    if (cover) {
-      playAnimation(cover, [
-        { scale: 1 },
-        { scale: 1.035, offset: 0.16 },
-        { scale: 1 }
-      ], { duration: duration, easing: ease, composite: "replace" });
+    // 10. Hub stage reacts when open.
+    if (hubVisible()) {
+      play("hubstar", hub.querySelector(".il-hub-star"), [
+        { opacity: 0.14, transform: "scale(1)" },
+        { opacity: 0.4, transform: "scale(1.08)", offset: 0.14 },
+        { opacity: 0.14, transform: "scale(1)" }
+      ], { duration: dur * 1.3, easing: EASE_OUT });
+      play("hubcover", document.getElementById("il-cover"), [
+        { transform: "scale(1)" }, { transform: "scale(1.04)", offset: 0.16 }, { transform: "scale(1)" }
+      ], { duration: dur, easing: EASE_OUT });
     }
   }
 
@@ -945,7 +1085,7 @@
 
   var ready = false;
   var handlers = {
-    song: function () { loadSong(); syncSpeed(); updateHub(); },
+    song: function () { loadSong(); syncSpeed(); updateHub(); updateAmbient(); },
     playpause: function () {
       setTimeout(function () {
         syncSpeed();
@@ -970,13 +1110,12 @@
       root.dataset.ilAppHidden = "true";
       stopHubLoop();
       stopSongLoop();
-      // Discard any half-finished flash while hidden so it never bursts on restore.
-      running.forEach(function (a) { try { a.cancel(); } catch { /* already finished */ } });
-      running = [];
+      cancelAll(); // never burst a half-finished flash on restore
       return;
     }
     delete root.dataset.ilAppHidden;
     syncSpeed();
+    updateAmbient();
     if (hubVisible()) startHubLoop();
     if (isPlaying() && settings.bass && !song.hits.length) loadSong(true);
     else startSongLoop();
@@ -996,13 +1135,16 @@
     p.addEventListener("onplaypause", handlers.playpause);
     loadSong();
     updateHub();
+    updateAmbient();
     syncSpeed();
     startSongLoop();
   }
 
+  var waitTimer = 0;
   function waitForPlayer() {
+    waitTimer = 0;
     if (!ready && player()?.addEventListener && mainView()) start();
-    else if (!ready) setTimeout(waitForPlayer, 200);
+    else if (!ready) waitTimer = setTimeout(waitForPlayer, 200);
   }
 
   /* ---------- Native extras ---------- */
@@ -1011,25 +1153,23 @@
   try {
     var Item = sp()?.ContextMenu?.Item;
     if (Item) {
-      var starItem = new Item("Toggle Israel star", function () { activate("star"); }, function () { return true; }, ICON.star);
+      var starItem = new Item("Toggle Israel star", function () { activate("star"); }, function () { return true; });
       starItem.register();
       menuItems = [starItem];
     }
-  } catch { /* context menu API changed */ }
+  } catch (e) { /* context menu API changed */ }
 
-  // The star button in Spotify's top bar is the only thing that opens the hub.
   try {
     var TopButton = sp()?.Topbar?.Button;
     if (TopButton) {
       topItem = new TopButton("Israel Hub", ICON.star, function () { toggleHub(); });
       if (topItem.register) topItem.register();
     }
-  } catch { /* topbar API changed */ }
+  } catch (e) { /* topbar API changed */ }
 
-  // Safety net: if the top-bar star never shows up, the brand chip becomes the
-  // opener so the hub can never be unreachable. With the star present the chip stays decoration.
+  // If the top-bar star never appears, the brand chip becomes the opener.
   function ensureOpener() {
-    var present = !!document.querySelector('button[title="Israel Hub"]') || !!topItem?.element?.isConnected;
+    var present = !!document.querySelector('button[aria-label="Israel Hub"]') || !!topItem?.element?.isConnected;
     brand.classList.toggle("is-opener", !present);
     brand.tabIndex = present ? -1 : 0;
     brand.setAttribute("aria-hidden", present ? "true" : "false");
@@ -1039,7 +1179,8 @@
 
   /* ---------- Mount ---------- */
 
-  [help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
+  document.body.insertBefore(stage, document.body.firstChild);
+  [fx, help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
   window.addEventListener("keydown", onKey);
   window.addEventListener("keydown", onKeyDown);
   document.addEventListener("visibilitychange", onVisibilityChange);
@@ -1051,14 +1192,19 @@
   waitForPlayer();
 
   window.israelGold = {
+    version: "3.0.0-cinema",
     settings: settings,
     SCHEMES: SCHEMES,
     bassMap: bassMap,
     toggle: activate,
     hub: function (open) { toggleHub(open); },
     status: function () {
+      var tiers = [0, 0, 0, 0];
+      song.hits.forEach(function (h) { tiers[h.tier || 1]++; });
       return Object.assign({}, settings, {
+        version: "3.0.0-cinema",
         hits: song.hits.length,
+        kicks: tiers[1], heavy: tiers[2], drops: tiers[3],
         hub: hubVisible(),
         track: song.uri,
         playing: isPlaying(),
@@ -1066,14 +1212,15 @@
         appVisible: appVisible && !document.hidden,
         metadataAvailable: !!metadata(),
         waveAvailable: waveCache.has(song.uri),
-        starTargetFound: !!mainView(),
-        starAnimation: mainView() ? getComputedStyle(mainView(), "::before").animationName : "no-main-view",
-        starPlayState: mainView() ? getComputedStyle(mainView(), "::before").animationPlayState : "no-main-view",
+        ambientUrl: ambUrl,
+        stageMounted: stage.isConnected,
+        fxMounted: fx.isConnected,
         playerBarFound: !!document.querySelector(".Root__now-playing-bar")
       });
     },
-    testImpact: function () { slam({ power: 1, length: 260 }); },
-    retryBass: function () { loadSong(true); },
+    testImpact: function () { cinema({ power: 0.85, length: 300, tier: 2 }, true); },
+    testDrop: function () { cinema({ power: 1, length: 420, tier: 3 }, true); },
+    retryBass: function () { maps.clear(); loadSong(true); },
     destroy: function () {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keydown", onKeyDown);
@@ -1082,22 +1229,22 @@
       document.removeEventListener("resume", onResume);
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
-      running.forEach(function (a) { a.cancel(); });
-      running = [];
+      cancelAll();
       cancelAnimationFrame(songRaf);
       cancelAnimationFrame(hubRaf);
+      clearTimeout(waitTimer);
       clearSongRetry();
       openerTimers.forEach(clearTimeout);
-      [help, hub, brand, document.getElementById("il-intro")].forEach(function (n) { if (n) n.remove(); });
+      [stage, fx, help, hub, brand, document.getElementById("il-intro")].forEach(function (n) { if (n) n.remove(); });
       document.body.classList.remove("il-help-open", "il-hub-open");
-      try { menuItems.forEach(function (m) { m?.deregister?.(); }); } catch { /* unavailable */ }
-      try { topItem?.deregister?.(); } catch { /* unavailable */ }
+      try { menuItems.forEach(function (m) { m?.deregister?.(); }); } catch (e) { /* unavailable */ }
+      try { topItem?.deregister?.(); } catch (e) { /* unavailable */ }
       try {
         if (ready) {
           player()?.removeEventListener?.("songchange", handlers.song);
           player()?.removeEventListener?.("onplaypause", handlers.playpause);
         }
-      } catch { /* unavailable */ }
+      } catch (e) { /* unavailable */ }
       ready = false;
     }
   };
