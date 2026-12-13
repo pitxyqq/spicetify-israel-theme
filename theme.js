@@ -37,7 +37,8 @@
     starSize: 80,       // vmin
     spinTime: 54,       // seconds per turn
     strict: 0.5,        // 0.35 = more bass hits, 0.65 = only the heaviest
-    punch: 0.3,         // overall hit strength
+    punch: 1,           // overall hit strength: 1 = 100%, max 5 = 500%
+    punchScale: 1,      // marks settings migrated from the old 0..0.5 range
     fxIntensity: 1,     // cinematic effect intensity
     offsetMs: 0         // raise if hits look early (Bluetooth), lower if late
   };
@@ -98,7 +99,16 @@
   function load() {
     try {
       var raw = sp()?.LocalStorage?.get(STORE) || window.localStorage.getItem(STORE);
-      return Object.assign({}, DEFAULTS, raw ? JSON.parse(raw) : {});
+      var saved = raw ? JSON.parse(raw) : null;
+      var s = Object.assign({}, DEFAULTS, saved || {});
+      // The old slider capped at 0.5 (100%). Rescale saved values so the old
+      // default (0.3) lands on the new 100%, then mark the settings migrated.
+      if (saved && saved.punchScale !== 1) {
+        var oldPunch = Number(saved.punch);
+        s.punch = clamp((isFinite(oldPunch) ? oldPunch : 0.3) / 0.3, 0, 5);
+        s.punchScale = 1;
+      }
+      return s;
     } catch (e) {
       return Object.assign({}, DEFAULTS);
     }
@@ -245,7 +255,7 @@
 
   var RANGES = [
     { key: "fxIntensity", label: "Cinema intensity", min: 0.2, max: 1.6, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
-    { key: "punch",       label: "Hit strength", min: 0, max: 0.5, step: 0.02, fmt: function (v) { return Math.round(v * 200) + "%"; } },
+    { key: "punch",       label: "Hit strength", min: 0, max: 5, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
     { key: "strict",      label: "Bass filter",  min: 0.3, max: 0.7, step: 0.05, fmt: function (v) { return v.toFixed(2); } },
     { key: "offsetMs",    label: "Hit offset",   min: -300, max: 300, step: 20, fmt: function (v) { return v + "ms"; } },
     { key: "starOpacity", label: "Star opacity", min: 0, max: 1, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
@@ -943,30 +953,45 @@
     var now = performance.now();
     var cine = !!settings.hardHit || preview;
     var calm = reduceMotion();
-    var strength = clamp(0.45 + Number(settings.punch) * 2.2, 0.45, 1.55); // punch 0.3 -> 1.11
+    var punch = clamp(Number(settings.punch) || 0, 0, 5);
+    // Hit strength now belongs mostly to the big Star of David. The other
+    // cinematic channels move only slightly with it, so 500% means a huge
+    // star pulse rather than a whole-interface earthquake.
+    var strength = clamp(0.95 + punch * 0.03, 0.95, 1.1);
     var fxk = clamp(Number(settings.fxIntensity) || 1, 0.2, 1.6);
-    var P = clamp((hit.power || 0.6) * strength, 0.2, 1.6);
+    var P = clamp((hit.power || 0.6) * strength, 0.2, 1.1);
+    var starP = clamp((hit.power || 0.6) * (0.04 + 0.372 * punch), 0, 4);
     var tier = hit.tier || (hit.power >= 0.8 ? 2 : 1);
     if (tier === 3 && !preview && now - lastDropAt < 6000) tier = 2;
     var dur = clamp((hit.length || 240) * 1.15, 200, 460);
 
-    // 1. The big Star of David breathes on every kick (scale + opacity only;
-    //    its rotation lives on the inner svg and is never interrupted).
+    // 1. The big Star of David is the main event: the hit-strength slider
+    //    drives its scale directly (scale + opacity only; its rotation lives
+    //    on the inner svg and is never interrupted).
     if (settings.star) {
       var rest = Number(settings.starOpacity);
-      var peakOp = clamp(rest + (cine ? 0.38 : 0.22) * P, 0, 1);
-      var sc = 1 + (cine ? 0.09 : 0.05) * P * (tier === 3 ? 1.8 : 1);
+      var peakOp = clamp(rest + (cine ? 0.5 : 0.3) * starP, 0, 1);
+      var grow = (cine ? 1 : 0.55) * starP * (tier === 3 ? 1.7 : 1);
+      var sc = 1 + Math.min(2.2, grow);
+      var starDur = dur * (tier === 3 ? 2.2 : 1.4);
       play("star", bigStar, [
         { opacity: rest, transform: "scale(1)" },
         { opacity: peakOp, transform: "scale(" + sc.toFixed(3) + ")", offset: 0.14 },
-        { opacity: rest + (peakOp - rest) * 0.2, transform: "scale(" + (1 + (sc - 1) * 0.15).toFixed(3) + ")", offset: 0.55 },
+        { opacity: rest + (peakOp - rest) * 0.2, transform: "scale(" + (1 + (sc - 1) * 0.18).toFixed(3) + ")", offset: 0.55 },
         { opacity: rest, transform: "scale(1)" }
-      ], { duration: dur * (tier === 3 ? 2.2 : 1.4), easing: EASE_OUT });
+      ], { duration: starDur, easing: EASE_OUT });
+      // The outer glow flashes with the same hit, so the star reads even
+      // where the panels cover its outline.
+      play("starglow", bigStar.querySelector(".il-star-glow"), [
+        { opacity: 0.35 },
+        { opacity: clamp(0.35 + 0.55 * starP, 0, 1), offset: 0.14 },
+        { opacity: 0.35 }
+      ], { duration: starDur, easing: EASE_OUT });
     }
 
     // 2. Flag stripes flare.
     var stripe = [
-      { opacity: 1, transform: "scaleY(" + (1 + 1.6 * P).toFixed(2) + ")" },
+      { opacity: 1, transform: "scaleY(" + (1 + Math.min(5, 2.4 * P)).toFixed(2) + ")" },
       { opacity: 0.85, transform: "scaleY(1)" }
     ];
     play("stripe-top", document.querySelector(".Root__globalNav"), stripe, { duration: dur, easing: EASE_OUT, pseudoElement: "::after" });
@@ -974,7 +999,7 @@
 
     // 3. Player Star button pulse.
     play("playbtn", document.querySelector('.Root__now-playing-bar [data-testid="control-button-playpause"]'),
-      [{ transform: "scale(" + (1 + 0.12 * P).toFixed(3) + ")" }, { transform: "scale(1)" }],
+      [{ transform: "scale(" + (1 + Math.min(0.55, 0.22 * P)).toFixed(3) + ")" }, { transform: "scale(1)" }],
       { duration: Math.min(320, dur), easing: EASE_OUT });
 
     if (!cine) return;
@@ -990,7 +1015,7 @@
     ], { duration: dur * 1.3, easing: EASE_OUT });
     play("flash", FX.flash, [
       { opacity: 0 },
-      { opacity: clamp((tier === 3 ? 0.75 : 0.22 + 0.2 * P) * fxk, 0, 1), offset: 0.08 },
+      { opacity: clamp((tier === 3 ? 0.55 + 0.18 * P : 0.18 + 0.22 * P) * fxk, 0, 1), offset: 0.08 },
       { opacity: 0 }
     ], { duration: dur * (tier === 3 ? 2 : 1.1), easing: EASE_OUT });
 
@@ -998,7 +1023,7 @@
     var flareW = 0.55 + 0.45 * Math.min(1, P);
     play("flare", FX.flare, [
       { opacity: 0, transform: "scaleX(" + (flareW * 0.35).toFixed(3) + ") scaleY(.6)" },
-      { opacity: clamp((0.55 + 0.4 * P) * fxk, 0, 1), transform: "scaleX(" + flareW.toFixed(3) + ") scaleY(" + (1 + 0.8 * P).toFixed(2) + ")", offset: 0.1 },
+      { opacity: clamp((0.5 + 0.35 * P) * fxk, 0, 1), transform: "scaleX(" + flareW.toFixed(3) + ") scaleY(" + (1 + 1.1 * P).toFixed(2) + ")", offset: 0.1 },
       { opacity: 0, transform: "scaleX(" + (flareW * 1.15).toFixed(3) + ") scaleY(.4)" }
     ], { duration: dur * 1.6, easing: EASE_OUT });
 
@@ -1007,20 +1032,21 @@
       lastRingAt = now;
       var ring = rings[ringFlip ^= 1];
       var spin = (ringFlip ? 1 : -1) * (tier === 3 ? 40 : 18);
+      var ringScale = tier === 3 ? Math.min(4.5, 2.2 + 0.8 * P) : Math.min(3.4, 1.5 + 0.8 * P);
       play("ring" + ringFlip, ring, [
-        { opacity: clamp(0.9 * fxk, 0, 1), transform: "scale(.35) rotate(0deg)" },
-        { opacity: 0, transform: "scale(" + (tier === 3 ? 2.6 : 1.7) + ") rotate(" + spin + "deg)" }
+        { opacity: clamp((tier === 3 ? 0.95 : 0.8) * fxk, 0, 1), transform: "scale(.35) rotate(0deg)" },
+        { opacity: 0, transform: "scale(" + ringScale.toFixed(2) + ") rotate(" + spin + "deg)" }
       ], { duration: tier === 3 ? 1100 : 720, easing: EASE_OUT });
       play("core", FX["flare-core"], [
         { opacity: 0, transform: "scale(.4)" },
-        { opacity: clamp(0.85 * fxk, 0, 1), transform: "scale(1)", offset: 0.1 },
-        { opacity: 0, transform: "scale(1.6)" }
+        { opacity: clamp((0.55 + 0.3 * P) * fxk, 0, 1), transform: "scale(" + (0.8 + 0.18 * P).toFixed(2) + ")", offset: 0.1 },
+        { opacity: 0, transform: "scale(" + (1.4 + 0.35 * P).toFixed(2) + ")" }
       ], { duration: 520, easing: EASE_OUT });
     }
 
     // 7. Camera punch (whole client, compositor-only, very short).
-    if (settings.camera && !calm && (tier >= 2 || P > 0.75)) {
-      var push = (tier === 3 ? 0.03 : 0.012) * Math.min(1.3, P) * fxk;
+    if (settings.camera && !calm && (tier >= 2 || P > 1.05)) {
+      var push = Math.min(0.09, (tier === 3 ? 0.055 : 0.028) * Math.min(2.2, P) * fxk);
       var root = document.querySelector(".Root__top-container");
       play("camera", root, [
         { transform: "scale(1)" },
@@ -1050,8 +1076,8 @@
       setTimeout(function () {
         var r2 = rings[ringFlip ^= 1];
         play("ring" + ringFlip, r2, [
-          { opacity: clamp(0.7 * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
-          { opacity: 0, transform: "scale(2.1) rotate(-30deg)" }
+          { opacity: clamp((0.55 + 0.25 * P) * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
+          { opacity: 0, transform: "scale(" + Math.min(4.5, 2.1 + 0.6 * P).toFixed(2) + ") rotate(-30deg)" }
         ], { duration: 1000, easing: EASE_OUT });
       }, 140);
     }
@@ -1059,7 +1085,7 @@
     // 9. Player capsule kick (kept from the original Hard Hit Mode, a bit deeper).
     var capsule = document.querySelector(".main-nowPlayingBar-container");
     if (capsule && !calm) {
-      var kick = Math.min(4, (1.4 + P * 1.6) * (tier === 3 ? 1.4 : 1));
+      var kick = Math.min(16, (1.6 + P * 3) * (tier === 3 ? 1.35 : 1));
       play("capsule", capsule, [
         { transform: "translate3d(0,0,0)" },
         { transform: "translate3d(0," + (-kick).toFixed(2) + "px,0)", offset: 0.16 },
@@ -1072,11 +1098,13 @@
     if (hubVisible()) {
       play("hubstar", hub.querySelector(".il-hub-star"), [
         { opacity: 0.14, transform: "scale(1)" },
-        { opacity: 0.4, transform: "scale(1.08)", offset: 0.14 },
+        { opacity: clamp(0.14 + 0.22 * P, 0, 0.8), transform: "scale(" + (1 + Math.min(0.7, 0.16 * P)).toFixed(3) + ")", offset: 0.14 },
         { opacity: 0.14, transform: "scale(1)" }
       ], { duration: dur * 1.3, easing: EASE_OUT });
       play("hubcover", document.getElementById("il-cover"), [
-        { transform: "scale(1)" }, { transform: "scale(1.04)", offset: 0.16 }, { transform: "scale(1)" }
+        { transform: "scale(1)" },
+        { transform: "scale(" + (1 + Math.min(0.3, 0.07 * P)).toFixed(3) + ")", offset: 0.16 },
+        { transform: "scale(1)" }
       ], { duration: dur, easing: EASE_OUT });
     }
   }
