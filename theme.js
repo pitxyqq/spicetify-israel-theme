@@ -37,8 +37,10 @@
     starSize: 80,       // vmin
     spinTime: 54,       // seconds per turn
     strict: 0.5,        // 0.35 = more bass hits, 0.65 = only the heaviest
-    punch: 1,           // overall hit strength: 1 = 100%, max 5 = 500%
-    punchScale: 1,      // marks settings migrated from the old 0..0.5 range
+    cinemaTop: 0.08,    // share of each song's hits that get the cinematic layer
+    cineMode: "biggest", // biggest = cinema only on the song's top hits | graded = every kick and up, by strength
+    punch: 0.3,         // legacy hit strength (v3-v4.2), migrated to hitGain
+    hitGain: 1,         // hit strength multiplier, 0.25-4 (1 = 100 %)
     fxIntensity: 1,     // cinematic effect intensity
     offsetMs: 0         // raise if hits look early (Bluetooth), lower if late
   };
@@ -99,16 +101,12 @@
   function load() {
     try {
       var raw = sp()?.LocalStorage?.get(STORE) || window.localStorage.getItem(STORE);
-      var saved = raw ? JSON.parse(raw) : null;
-      var s = Object.assign({}, DEFAULTS, saved || {});
-      // The old slider capped at 0.5 (100%). Rescale saved values so the old
-      // default (0.3) lands on the new 100%, then mark the settings migrated.
-      if (saved && saved.punchScale !== 1) {
-        var oldPunch = Number(saved.punch);
-        s.punch = clamp((isFinite(oldPunch) ? oldPunch : 0.3) / 0.3, 0, 5);
-        s.punchScale = 1;
+      var saved = raw ? JSON.parse(raw) : {};
+      // Carry the old 0-0.5 "punch" slider over to the new multiplier.
+      if (saved.hitGain == null && saved.punch != null) {
+        saved.hitGain = Math.round(Math.min(4, Math.max(0.25, (0.45 + Number(saved.punch) * 2.2) / 1.11)) * 20) / 20;
       }
-      return s;
+      return Object.assign({}, DEFAULTS, saved);
     } catch (e) {
       return Object.assign({}, DEFAULTS);
     }
@@ -253,9 +251,27 @@
       label + "<i></i></button>";
   }).join("");
 
+  var MODES = [
+    { id: "biggest", label: "Biggest only", detail: "CINEMA ON EACH SONG'S TOP HITS" },
+    { id: "graded",  label: "Graded",       detail: "EVERY KICK · BIGGER ON BIGGER HITS" }
+  ];
+  var modeHTML = MODES.map(function (m) {
+    return '<button class="il-mode" role="radio" data-cinemode="' + m.id + '" aria-checked="false">' +
+      "<strong>" + m.label + "</strong><small>" + m.detail + "</small></button>";
+  }).join("");
+  function setCineMode(id, quiet) {
+    settings.cineMode = id === "graded" ? "graded" : "biggest";
+    save(); syncControlUI();
+    if (!quiet) {
+      toast(settings.cineMode === "graded" ? "Cinema · graded" : "Cinema · biggest hits only");
+      previewLadder();
+    }
+  }
+
   var RANGES = [
-    { key: "fxIntensity", label: "Cinema intensity", min: 0.2, max: 1.6, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
-    { key: "punch",       label: "Hit strength", min: 0, max: 5, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
+    { key: "hitGain",     label: "Hit strength", min: 0.25, max: 4, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
+    { key: "fxIntensity", label: "Cinema intensity", min: 0.2, max: 2, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
+    { key: "cinemaTop",   label: "Cinema hits",  min: 0.02, max: 0.3, step: 0.01, fmt: function (v) { return "top " + Math.round(v * 100) + "%"; } },
     { key: "strict",      label: "Bass filter",  min: 0.3, max: 0.7, step: 0.05, fmt: function (v) { return v.toFixed(2); } },
     { key: "offsetMs",    label: "Hit offset",   min: -300, max: 300, step: 20, fmt: function (v) { return v + "ms"; } },
     { key: "starOpacity", label: "Star opacity", min: 0, max: 1, step: 0.05, fmt: function (v) { return Math.round(v * 100) + "%"; } },
@@ -268,7 +284,7 @@
   }).join("");
 
   var linksHTML =
-    '<button class="il-link is-fx" data-hub="test-hit">' + ICON.bolt + " Preview hit</button>" +
+    '<button class="il-link is-fx" data-hub="test-hit">' + ICON.bolt + " Preview hits</button>" +
     '<button class="il-link is-fx" data-hub="test-drop">' + ICON.star + " Preview drop</button>" +
     [{ path: "/", label: "Home" }, { path: "/search", label: "Search" }, { path: "/collection/tracks", label: "Liked Songs" }].map(function (l) {
       return '<button class="il-link" data-nav="' + l.path + '">' + l.label + "</button>";
@@ -306,6 +322,7 @@
         '<div class="il-hub-side">' +
           "<h4>Cinema</h4>" +
           '<div class="il-hub-toggles">' + toggleHTML + "</div>" +
+          '<div class="il-modes" role="radiogroup" aria-label="Cinema mode">' + modeHTML + "</div>" +
           "<h4>Dynamics</h4>" +
           '<div class="il-sliders">' + sliderHTML + "</div>" +
           "<h4>Palette</h4>" +
@@ -315,7 +332,7 @@
           '<p class="il-hub-note">Transport buttons control Spotify normally. Everything else is visual only.</p>' +
         "</div>" +
       "</div>" +
-      '<footer class="il-hub-foot">Alt+Shift+B cinema · Alt+Shift+D preview drop · Alt+B bass · Alt+I star · Alt+P palette · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>' +
+      '<footer class="il-hub-foot">Alt+Shift+B cinema · Alt+Shift+D preview drop · Alt+Shift+↑/↓ hit strength · Alt+R recently played · Alt+B bass · Alt+I star · Alt+P palette · Alt+S spin · Alt+H help · Ctrl+Alt+←/→ seek · Ctrl+Alt+↑/↓ volume</footer>' +
     "</section>";
 
   var hubVisible = function () { return !hub.hidden; };
@@ -326,6 +343,7 @@
     document.body.classList.toggle("il-hub-open", open);
     if (open) { updateHub(); startHubLoop(); }
     else stopHubLoop();
+    if (typeof syncTabs === "function" && tabs) syncTabs();
   }
 
   function updateHub() {
@@ -369,6 +387,7 @@
     var t = e.target.closest("button");
     if (!t) return;
 
+    if (t.dataset.cinemode) { setCineMode(t.dataset.cinemode); return; }
     var pal = t.dataset.palette;
     if (pal) {
       settings.scheme = pal;
@@ -388,7 +407,7 @@
 
     switch (t.dataset.hub) {
       case "close": toggleHub(false); break;
-      case "test-hit": cinema({ power: 0.85, length: 300, tier: 2 }, true); break;
+      case "test-hit": previewLadder(); break;
       case "test-drop": cinema({ power: 1, length: 420, tier: 3 }, true); break;
       case "copy": {
         var uri = player()?.data?.item?.uri || "";
@@ -426,6 +445,7 @@
       settings[input.dataset.setting] = Number(input.value);
       save(); applySettings();
       if (input.dataset.setting === "strict") { maps.clear(); loadSong(true); }
+      if (input.dataset.setting === "cinemaTop") { song.cut = cinemaCut(song.hits); updateHub(); updateHero(); }
     }
   });
 
@@ -436,6 +456,11 @@
     hub.querySelectorAll("[data-palette]").forEach(function (b) {
       b.classList.toggle("is-active", b.dataset.palette === settings.scheme);
     });
+    hub.querySelectorAll("[data-cinemode]").forEach(function (b) {
+      b.setAttribute("aria-checked", b.dataset.cinemode === (settings.cineMode || "biggest") ? "true" : "false");
+    });
+    var topRow = hub.querySelector('[data-setting="cinemaTop"]');
+    if (topRow && topRow.closest(".il-slider")) topRow.closest(".il-slider").classList.toggle("is-dim", settings.cineMode === "graded");
     RANGES.forEach(function (r) {
       var input = hub.querySelector('[data-setting="' + r.key + '"]');
       var label = hub.querySelector('[data-val="' + r.key + '"]');
@@ -593,7 +618,7 @@
       case "bass":
         settings.bass = !settings.bass;
         if (!settings.bass) {
-          song = { uri: song.uri, hits: [] };
+          song = { uri: song.uri, hits: [], cut: 2 };
           index = -1;
           stopSongLoop();
           clearSongRetry();
@@ -635,8 +660,25 @@
       var k = e.key.toLowerCase();
       if (k === "b") { e.preventDefault(); activate("hardHit"); return; }
       if (k === "d") { e.preventDefault(); cinema({ power: 1, length: 420, tier: 3 }, true); return; }
+      // Alt+Shift+Up / Down: hit strength in 25 % steps, with a test hit.
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        var step = e.key === "ArrowUp" ? 0.25 : -0.25;
+        settings.hitGain = Math.round(clamp((Number(settings.hitGain) || 1) + step, 0.25, 4) * 100) / 100;
+        save();
+        syncControlUI();
+        toast("Hit strength " + Math.round(settings.hitGain * 100) + "%");
+        cinema({ energy: 0.85, power: 0.85, length: 300, cinema: true }, true);
+        return;
+      }
     }
     if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key.toLowerCase() === "r" && typeof toggleRecent === "function") {
+      e.preventDefault();
+      toggleRecent();
+      setTimeout(syncTabs, 120);
+      return;
+    }
     var map = { i: "star", p: "scheme", b: "bass", s: "spin", h: "info" };
     var key = map[e.key.toLowerCase()];
     if (!key) return;
@@ -664,7 +706,7 @@
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>←→</kbd><span>Seek 10s</span></div>" +
         "<div><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>↑↓</kbd><span>Volume</span></div>" +
       "</div>" +
-      '<p class="il-card-note">The star in the top bar opens the Israel Hub. Cinematic Mode reads each track\'s bass ahead of time: ordinary kicks pulse the star and flag stripes, heavy hits fire an anamorphic flare and a Star of David shockwave, and drops close the letterbox, sweep light across the screen and punch the camera.</p>' +
+      '<p class="il-card-note">The star in the top bar opens the Israel Hub. Cinematic Mode reads each track\'s bass ahead of time: every hit pulses the star and flag stripes, only each song\'s biggest hits (Hub: Cinema hits) fire the anamorphic flare, flash and Star of David shockwave, and drops close the letterbox, sweep light across the screen and punch the camera.</p>' +
       '<footer class="il-card-foot"><button type="button" data-il-reset>Reset theme settings</button>' +
         '<button type="button" class="il-primary" data-il-close>Done</button></footer>' +
     "</section>";
@@ -716,7 +758,7 @@
     syncSpeed();
     if (window.israelGold) window.israelGold.settings = settings;
     if (!settings.bass) {
-      song = { uri: song.uri, hits: [] };
+      song = { uri: song.uri, hits: [], cut: 2 };
       index = -1;
       stopSongLoop();
       clearSongRetry();
@@ -738,97 +780,182 @@
     setTimeout(function () { overlay.remove(); }, 3000);
   }
 
-  /* ---------- Bass map (per track, ahead of time) ---------- */
+  /* ---------- Bass map v5 (per track, ahead of time) ----------
+     Works on Spotify's 3-band waveform (one value per 20 ms window).
+     1. Bass outline: 60 ms average (kills sub ripple, keeps the dips between
+        hits), square-rooted so quiet and loud songs read alike.
+     2. Every local peak is scored by how far it climbs from the dip before it,
+        so sharp kicks and slower 808 swells are both found.
+     3. The bar a peak must clear adapts to the strong hits in the surrounding
+        8 s (quiet sections still get their hits), above song-wide floors
+        (near-silence and crumbs never fire).
+     4. Wobbles on top of a held note and slow swells are rejected.
+     5. Minimum spacing comes from the song's own tempo, and no 2 s stretch
+        gets more than ~4 hits a second (or 2 per beat), so nothing floods. */
+
+  var BASS = { k: 0.35, refP: 0.7, capPerSec: 4.2, bigP: 0.9, floorP: 0.2, steep: 0.6, held: 0.35, wobble: 0.12, slow: 0.25 };
+
+  function pctOf(list, p) {
+    if (!list.length) return 0;
+    var s = Array.from(list).sort(function (a, b) { return a - b; });
+    return s[Math.min(s.length - 1, Math.floor(s.length * p))];
+  }
+
+  function bassTempo(c, w) {
+    var n = c.length, o = new Float64Array(n), mean = 0;
+    for (var i = 1; i < n; i++) { o[i] = Math.max(0, c[i] - c[i - 1]); }
+    for (i = 0; i < n; i++) mean += o[i];
+    mean /= n;
+    for (i = 0; i < n; i++) o[i] -= mean;
+    var best = -Infinity, bp = 500;
+    for (var L = Math.round(300 / w); L <= Math.round(1100 / w) && L < n; L++) {
+      var s = 0;
+      for (i = 0; i + L < n; i++) s += o[i] * o[i + L];
+      var p = L * w;
+      var prior = Math.exp(-0.5 * Math.pow(Math.log2(p / 520) / 0.9, 2));
+      if (s * prior > best) { best = s * prior; bp = p; }
+    }
+    return bp;
+  }
 
   function bassMap(wave) {
     var w = wave.sampleWindowSizeMs, n = wave.lows.length;
-    var span = Math.max(1, Math.round(60 / w));
-    var near = Math.max(1, Math.round(70 / w));
-    var hold = Math.max(0, Math.round(20 / w) - 1);
-
-    var scaled = function (band) {
-      var top = Array.from(band).sort(function (a, b) { return a - b; })[Math.floor(n * 0.995)] || 1;
-      return Array.from(band, function (v, i) {
-        for (var j = Math.max(0, i - hold); j < i; j++) v = Math.max(v, band[j]);
-        return clamp(v / top, 0, 1);
-      });
+    if (n < 50) return [];
+    var hasMids = wave.mids?.length === n;
+    var r = Math.max(1, Math.round(20 / w)), kw = 2 * r + 1;
+    var smooth = function (band) {
+      var out = new Float64Array(n);
+      for (var i = 0; i < n; i++) {
+        var s = 0;
+        for (var j = i - r; j <= i + r; j++) if (j >= 0 && j < n) s += band[j] / 255;
+        out[i] = Math.sqrt(s / kw);
+      }
+      return out;
     };
-    var rises = function (band) {
-      return band.map(function (v, i) {
-        var floor = v;
-        for (var j = Math.max(0, i - span); j < i; j++) floor = Math.min(floor, band[j]);
-        return v - floor;
-      });
-    };
-    var peak = function (band, i) {
-      var m = 0;
-      for (var j = Math.max(0, i - near); j <= Math.min(n - 1, i + near); j++) m = Math.max(m, band[j]);
-      return m;
-    };
+    var c = smooth(wave.lows);
+    var cm = hasMids ? smooth(wave.mids) : new Float64Array(n);
 
-    var low = scaled(wave.lows), rise = rises(low);
-    var same = function (band) { return band?.length === n; };
-    var others = [wave.mids, wave.highs].filter(same).map(function (b) { return rises(scaled(b)); });
+    var period = bassTempo(c, w);
+    var gap = Math.min(220, Math.max(95, period / 4 * 0.8));
+    var back = Math.max(2, Math.round(260 / w));
+    var steepN = Math.max(2, Math.round(120 / w));
 
-    var found = [];
-    for (var i = 1; i < n; i++) {
-      if (rise[i] < 0.06 || rise[i] < peak(rise, i) || rise[i - 1] === rise[i]) continue;
-      var other = Math.max.apply(null, [0].concat(others.map(function (b) { return peak(b, i); })));
-      var pure = rise[i] / (rise[i] + other);
-      found.push({ i: i, rise: rise[i], level: peak(low, i), other: other, weight: Math.pow(rise[i] * pure, 3) });
+    var cand = [];
+    for (var i = 1; i < n - 1; i++) {
+      if (!(c[i] >= c[i - 1] && c[i] > c[i + 1])) continue;
+      var a = Math.max(0, i - back), v = c[i], vi = i;
+      for (var k = i - 1; k >= a && c[k] <= c[i]; k--) if (c[k] < v) { v = c[k]; vi = k; }
+      var prom = c[i] - v;
+      var j = vi;
+      while (j < i && c[j] < v + prom * 0.6) j++;
+      var mtop = cm[vi];
+      for (k = vi; k <= i; k++) mtop = Math.max(mtop, cm[k]);
+      var lowest = c[i];
+      for (k = Math.max(0, i - steepN); k <= i; k++) lowest = Math.min(lowest, c[k]);
+      cand.push({ i: i, at: j, prom: prom, lvl: c[i], mrise: i > vi ? mtop - cm[vi] : 0, fast: c[i] - lowest });
     }
-    if (found.length < 8) return [];
+    if (cand.length < 8) return [];
 
-    var typical = function (key) {
-      var list = found.slice().sort(function (a, b) { return a[key] - b[key]; });
-      var total = list.reduce(function (sum, f) { return sum + f.weight; }, 0);
-      var sum = 0;
-      for (var k = 0; k < list.length; k++) if ((sum += list[k].weight) >= total / 2) return list[k][key];
-    };
-    var bass = { rise: typical("rise"), level: typical("level") };
+    var proms = cand.map(function (x) { return x.prom; });
+    var big = pctOf(proms, BASS.bigP), top = pctOf(proms, 0.98), loud = pctOf(c, 0.95);
+    var floorP = Math.max(0.04, big * BASS.floorP), floorL = loud * 0.38;
+    var K = BASS.k * (settings.strict / 0.5);
+    var half = Math.round(4000 / w), localMin = Math.max(floorP, big * 0.3);
 
-    var hits = [];
-    found.forEach(function (f) {
-      if (f.rise < bass.rise * settings.strict || f.level < bass.level * 0.5) return;
-      if (f.level < bass.level * 0.85 && f.rise < f.other) return;
-      var start = f.i;
-      var edge = low[f.i] - f.rise * 0.6;
-      while (start > 0 && start > f.i - span && low[start - 1] > edge) start--;
-      var t = (start + 0.5) * w;
-      var weight = 0.6 * (f.rise / bass.rise) + 0.4 * (f.level / bass.level);
-      var power = clamp(0.25 + 0.75 * (weight - 0.5) / 0.55, 0.25, 1);
-      var end = f.i;
-      while (end < n - 1 && (end - f.i) * w < 700 && low[end + 1] > f.level * 0.45) end++;
-      var hit = { t: t, power: power, length: Math.min(700, Math.max(180, (end - start + 1) * w * 1.4)) };
+    var lo = 0, hi = 0, hits = [];
+    cand.forEach(function (f) {
+      if (f.prom < floorP || f.lvl < floorL) return;
+      while (cand[lo].i < f.i - half) lo++;
+      while (hi < cand.length && cand[hi].i < f.i + half) hi++;
+      var local = [];
+      for (var q = lo; q < hi; q++) if (cand[q].prom >= localMin) local.push(cand[q].prom);
+      var ref = local.length >= 4 ? pctOf(local, BASS.refP) : big;
+      if (f.prom < K * ref) return;
+      var rel = f.prom / Math.max(1e-6, f.lvl);
+      if (rel < BASS.wobble && f.prom < top * 0.5) return;           // wobble on a held note
+      if (f.fast < (rel < BASS.held ? BASS.steep : BASS.slow) * f.prom) return; // slow swell
+      if (f.mrise > f.prom * 1.6 && f.prom < ref * 0.8) return;       // snare/vocal, not bass
+      var h = { t: (f.at + 0.5) * w, prom: f.prom, lvl: f.lvl };
       var last = hits[hits.length - 1];
-      if (!last || t - last.t >= 90) hits.push(hit);
-      else if (power > last.power) hits[hits.length - 1] = hit;
+      if (last && h.t - last.t < gap) { if (h.prom > last.prom) hits[hits.length - 1] = h; return; }
+      hits.push(h);
     });
+
+    // Density cap: drop the weakest hits wherever a 2 s stretch overflows.
+    var win = 2000, cap = Math.max(Math.floor(BASS.capPerSec * 2), Math.round(2 * win / period));
+    for (var changed = true; changed;) {
+      changed = false;
+      for (var s = 0, e = 0; s < hits.length; s++) {
+        if (e < s) e = s;
+        while (e < hits.length && hits[e].t < hits[s].t + win) e++;
+        if (e - s > cap) {
+          var weakest = s;
+          for (var x = s + 1; x < e; x++) if (hits[x].prom < hits[weakest].prom) weakest = x;
+          hits.splice(weakest, 1);
+          changed = true;
+          break;
+        }
+      }
+    }
+    if (!hits.length) return [];
+
+    var pref = pctOf(hits.map(function (h) { return h.prom; }), 0.5) || 1;
+    var lref = pctOf(hits.map(function (h) { return h.lvl; }), 0.5) || 1;
     hits.forEach(function (h, k) {
-      if (hits[k + 1]) h.length = Math.max(100, Math.min(h.length, hits[k + 1].t - h.t - 10));
+      var weight = 0.6 * h.prom / pref + 0.4 * h.lvl / lref;
+      h.weight = weight;
+      h.power = clamp(0.25 + 0.75 * (weight - 0.5) / 0.9, 0.25, 1);
+      var next = hits[k + 1] ? hits[k + 1].t : h.t + 700;
+      h.length = Math.max(100, Math.min(600, next - h.t - 10));
     });
     return classify(hits);
   }
 
-  // Tiers: 1 = kick, 2 = heavy hit, 3 = drop. A drop is a strong hit that
-  // lands after a quiet stretch (the classic "silence, then the beat comes
-  // back"), or the first strong hit of the track; drops are spaced out so
-  // they stay special.
+  // Every hit gets an energy 0..1: 70 % its rank among this song's hits,
+  // 30 % how it stands out from the hits around it (3 s either side). That
+  // gives four levels the director reacts to:
+  //   0 light   (bottom ~35 %)  small breath, stripes, play button
+  //   1 kick                    + vignette, lens flare, capsule kick
+  //   2 heavy   (top ~30 %)     + flash, star shockwave, camera push
+  //   3 massive (top ~10 %)     everything, bigger, double shockwave
+  // Tiers stay for stats and drops: 1 = kick, 2 = heavy/massive, 3 = drop
+  // (a strong hit after a quiet stretch that is long for this song,
+  // at most every 12 s).
+  var LEVELS = ["light", "kick", "heavy", "massive"];
   function classify(hits) {
     if (!hits.length) return hits;
-    var powers = hits.map(function (h) { return h.power; }).sort(function (a, b) { return a - b; });
-    var q = function (p) { return powers[Math.min(powers.length - 1, Math.floor(powers.length * p))]; };
-    var p50 = q(0.5), p78 = q(0.78);
-    var lastDrop = -1e9;
+    var n = hits.length;
+    var wt = function (h) { return h.weight != null ? h.weight : h.power; };
+    var order = hits.map(function (h, k) { return k; }).sort(function (a, b) { return wt(hits[a]) - wt(hits[b]); });
+    var rank = new Array(n);
+    order.forEach(function (k, r) { rank[k] = n > 1 ? r / (n - 1) : 1; });
+    var lo = 0, hi = 0, lastDrop = -1e9;
+    // What counts as "quiet" depends on the song: several typical gaps long.
+    var gaps = [];
+    for (var g = 1; g < n; g++) gaps.push(hits[g].t - hits[g - 1].t);
+    gaps.sort(function (a, b) { return a - b; });
+    var quietGap = Math.max(1500, 4 * (gaps[Math.floor(gaps.length / 2)] || 400));
     hits.forEach(function (h, k) {
+      while (hits[lo].t < h.t - 3000) lo++;
+      while (hi < n && hits[hi].t <= h.t + 3000) hi++;
+      var around = [];
+      for (var q = lo; q < hi; q++) if (q !== k) around.push(wt(hits[q]));
+      var stand = 0.5;
+      if (around.length >= 3) {
+        around.sort(function (a, b) { return a - b; });
+        var med = around[Math.floor(around.length / 2)] || 1e-6;
+        stand = clamp((wt(h) / med - 0.7) / 0.8, 0, 1);
+      }
+      h.energy = clamp(0.7 * rank[k] + 0.3 * stand, 0, 1);
+      h.level = h.energy >= 0.9 ? 3 : h.energy >= 0.7 ? 2 : h.energy >= 0.35 ? 1 : 0;
+      h.tier = h.level >= 2 ? 2 : 1;
       var gap = k ? h.t - hits[k - 1].t : 1e9;
-      // Local density: how busy the 2 s before this hit were.
       var busy = 0;
       for (var j = k - 1; j >= 0 && h.t - hits[j].t < 2000; j--) busy++;
-      h.tier = h.power >= p78 ? 2 : 1;
-      var afterQuiet = gap >= 1400 || (busy <= 1 && gap >= 900);
-      if (h.power >= p50 && afterQuiet && h.t - lastDrop >= 9000) {
+      var afterQuiet = gap >= quietGap || (busy <= 1 && gap >= quietGap * 0.75);
+      if (h.energy >= 0.6 && afterQuiet && h.t - lastDrop >= 12000) {
         h.tier = 3;
+        h.level = 3;
         lastDrop = h.t;
       }
     });
@@ -852,7 +979,31 @@
   }
 
   var isTrack = function (uri) { return !!uri?.startsWith("spotify:track:"); };
-  var song = { uri: null, hits: [] }, index = -1;
+  var song = { uri: null, hits: [], cut: 2 }, index = -1;
+
+  // Picks the hits that get the cinematic layer: the song's own top N %
+  // (Hub "Cinema hits") plus drops, so every song gets its biggest moments.
+  // Big hits often come in runs; within any 1 s only the strongest keeps it,
+  // so each one lands as a moment instead of a blur. Returns the cutoff.
+  var CINE_SPACING = 1000;
+  function cinemaCut(hits) {
+    if (!hits || !hits.length) return 2;
+    var en = function (h) { return h.energy != null ? h.energy : h.power; };
+    var e = hits.map(en).sort(function (a, b) { return a - b; });
+    var top = clamp(Number(settings.cinemaTop) || 0.08, 0.01, 0.5);
+    var cut = e[Math.min(e.length - 1, Math.max(0, Math.ceil(e.length * (1 - top)) - 1))];
+    hits.forEach(function (h) { h.cine = false; });
+    var picks = hits.filter(function (h) { return h.tier === 3 || en(h) >= cut; })
+      .sort(function (a, b) { return (b.tier === 3) - (a.tier === 3) || en(b) - en(a); });
+    var taken = [];
+    picks.forEach(function (h) {
+      for (var k = 0; k < taken.length; k++) if (Math.abs(taken[k] - h.t) < CINE_SPACING) return;
+      h.cine = true;
+      taken.push(h.t);
+    });
+    return cut;
+  }
+  function isCinemaHit(h) { return !!h.cine; }
 
   var songRetryTimer = 0;
   function clearSongRetry() {
@@ -879,15 +1030,17 @@
     }
     clearSongRetry();
     stopSongLoop();
-    song = { uri: uri, hits: [] };
+    song = { uri: uri, hits: [], cut: 2 };
     index = -1;
     if (!settings.bass || !isTrack(uri)) return;
     var found = await mapSong(uri);
     if (song.uri !== uri) return;
     song = { uri: uri, hits: found.hits || [] };
+    song.cut = cinemaCut(song.hits);
     var next = sp()?.Queue?.nextTracks?.[0]?.contextTrack?.uri;
     if (isTrack(next)) mapSong(next);
     if (hubVisible()) updateHub();
+    updateHero();
     if (!found.available && isPlaying()) scheduleSongRetry(uri, 3500);
     startSongLoop();
   }
@@ -944,7 +1097,7 @@
     channels.clear();
   }
 
-  var lastRingAt = 0, ringFlip = 0, lastDropAt = 0;
+  var lastRingAt = 0, ringFlip = 0, lastDropAt = 0, lastCineAt = 0;
   var EASE_OUT = "cubic-bezier(.16,.84,.24,1)";
   var EASE_HIT = "cubic-bezier(.12,.9,.2,1)";
 
@@ -953,45 +1106,38 @@
     var now = performance.now();
     var cine = !!settings.hardHit || preview;
     var calm = reduceMotion();
-    var punch = clamp(Number(settings.punch) || 0, 0, 5);
-    // Hit strength now belongs mostly to the big Star of David. The other
-    // cinematic channels move only slightly with it, so 500% means a huge
-    // star pulse rather than a whole-interface earthquake.
-    var strength = clamp(0.95 + punch * 0.03, 0.95, 1.1);
-    var fxk = clamp(Number(settings.fxIntensity) || 1, 0.2, 1.6);
-    var P = clamp((hit.power || 0.6) * strength, 0.2, 1.1);
-    var starP = clamp((hit.power || 0.6) * (0.04 + 0.372 * punch), 0, 4);
+    var gain = clamp(Number(settings.hitGain) || 1, 0.25, 4);
+    var fxk = clamp(Number(settings.fxIntensity) || 1, 0.2, 2);
     var tier = hit.tier || (hit.power >= 0.8 ? 2 : 1);
     if (tier === 3 && !preview && now - lastDropAt < 6000) tier = 2;
-    var dur = clamp((hit.length || 240) * 1.15, 200, 460);
+    var E = hit.energy != null ? hit.energy : clamp(hit.power || 0.6, 0, 1);
+    var level = hit.level != null ? hit.level : (E >= 0.9 ? 3 : E >= 0.7 ? 2 : E >= 0.35 ? 1 : 0);
+    if (tier === 3) { level = 3; E = 1; }
+    // Amplitude follows a curve, so light hits stay small and the biggest
+    // hits get the full effect: light ~0.12-0.3, kick ~0.3-0.6, heavy
+    // ~0.6-0.85, massive ~0.85-1.
+    // Hit strength multiplies every magnitude (100 % = the tuned look, 400 % =
+    // four times the movement), each capped where it would start to break.
+    var A = clamp((0.12 + 0.88 * Math.pow(E, 1.5)) * gain * 1.1, 0.05, 5);
+    var big = 0.75 + 0.25 * gain;            // reach/length multiplier for rings, flash, camera
+    var dur = clamp((hit.length || 240) * (0.8 + 0.5 * E) * (0.9 + 0.12 * gain), 160, 700);
 
-    // 1. The big Star of David is the main event: the hit-strength slider
-    //    drives its scale directly (scale + opacity only; its rotation lives
-    //    on the inner svg and is never interrupted).
+    // 1. The big Star of David breathes on every hit (scale + opacity only).
     if (settings.star) {
       var rest = Number(settings.starOpacity);
-      var peakOp = clamp(rest + (cine ? 0.5 : 0.3) * starP, 0, 1);
-      var grow = (cine ? 1 : 0.55) * starP * (tier === 3 ? 1.7 : 1);
-      var sc = 1 + Math.min(2.2, grow);
-      var starDur = dur * (tier === 3 ? 2.2 : 1.4);
+      var peakOp = clamp(rest + (cine ? 0.4 : 0.24) * A, 0, 1);
+      var sc = Math.min(1.55, 1 + (cine ? 0.1 : 0.055) * A * (tier === 3 ? 1.8 : 1));
       play("star", bigStar, [
         { opacity: rest, transform: "scale(1)" },
         { opacity: peakOp, transform: "scale(" + sc.toFixed(3) + ")", offset: 0.14 },
-        { opacity: rest + (peakOp - rest) * 0.2, transform: "scale(" + (1 + (sc - 1) * 0.18).toFixed(3) + ")", offset: 0.55 },
+        { opacity: rest + (peakOp - rest) * 0.2, transform: "scale(" + (1 + (sc - 1) * 0.15).toFixed(3) + ")", offset: 0.55 },
         { opacity: rest, transform: "scale(1)" }
-      ], { duration: starDur, easing: EASE_OUT });
-      // The outer glow flashes with the same hit, so the star reads even
-      // where the panels cover its outline.
-      play("starglow", bigStar.querySelector(".il-star-glow"), [
-        { opacity: 0.35 },
-        { opacity: clamp(0.35 + 0.55 * starP, 0, 1), offset: 0.14 },
-        { opacity: 0.35 }
-      ], { duration: starDur, easing: EASE_OUT });
+      ], { duration: dur * (tier === 3 ? 2.2 : 1.2 + 0.4 * E), easing: EASE_OUT });
     }
 
-    // 2. Flag stripes flare.
+    // 2. Flag stripes flare, height by strength.
     var stripe = [
-      { opacity: 1, transform: "scaleY(" + (1 + Math.min(5, 2.4 * P)).toFixed(2) + ")" },
+      { opacity: clamp(0.85 + 0.15 * A, 0, 1), transform: "scaleY(" + Math.min(10, 1 + 2 * A).toFixed(2) + ")" },
       { opacity: 0.85, transform: "scaleY(1)" }
     ];
     play("stripe-top", document.querySelector(".Root__globalNav"), stripe, { duration: dur, easing: EASE_OUT, pseudoElement: "::after" });
@@ -999,64 +1145,130 @@
 
     // 3. Player Star button pulse.
     play("playbtn", document.querySelector('.Root__now-playing-bar [data-testid="control-button-playpause"]'),
-      [{ transform: "scale(" + (1 + Math.min(0.55, 0.22 * P)).toFixed(3) + ")" }, { transform: "scale(1)" }],
+      [{ transform: "scale(" + Math.min(1.6, 1 + 0.14 * A).toFixed(3) + ")" }, { transform: "scale(1)" }],
       { duration: Math.min(320, dur), easing: EASE_OUT });
 
-    if (!cine) return;
+    // 4. Hub stage reacts when open.
+    if (hubVisible()) {
+      play("hubstar", hub.querySelector(".il-hub-star"), [
+        { opacity: 0.14, transform: "scale(1)" },
+        { opacity: clamp(0.14 + 0.35 * A, 0, 1), transform: "scale(" + Math.min(1.4, 1 + 0.1 * A).toFixed(3) + ")", offset: 0.14 },
+        { opacity: 0.14, transform: "scale(1)" }
+      ], { duration: dur * 1.3, easing: EASE_OUT });
+      play("hubcover", document.getElementById("il-cover"), [
+        { transform: "scale(1)" }, { transform: "scale(" + Math.min(1.2, 1 + 0.05 * A).toFixed(3) + ")", offset: 0.16 }, { transform: "scale(1)" }
+      ], { duration: dur, easing: EASE_OUT });
+    }
+
+    var bigHit = hit.cinema != null ? !!hit.cinema : (tier === 3 || (preview && hit.energy == null) || isCinemaHit(hit));
+    var graded = settings.cineMode === "graded";
+    if (graded) {
+      // Graded: the cinema layer on every kick and up, sized by strength
+      // (kick: vignette, flare, player bounce; heavy: + flash, shockwave,
+      // camera). Upgrades over the old version: the song's own biggest
+      // hits always land as massive, ordinary hits never do (so the double
+      // shockwave stays rare), and kicks less than 180 ms after the last
+      // cinema hit skip it, so fast rolls don't strobe.
+      if (!cine || level < 1) return;
+      if (bigHit) level = 3;
+      else if (level === 3) level = 2;
+      if (level === 1 && !preview && now - lastCineAt < 180) return;
+      if (level === 3) A = Math.max(A, clamp(0.85 * gain * 1.1, 0.05, 5));
+      else if (level === 1) A *= 0.85;
+    } else {
+      // Biggest only: just the song's top hits (and drops) get the cinema
+      // layer; everything else stops at the breath above.
+      if (bigHit && !preview && tier !== 3 && now - lastCineAt < 300) bigHit = false;
+      if (!cine || !bigHit) return;
+      // Where this hit sits among the song's cinema hits: 0 = just made it,
+      // 1 = the very biggest. The top half of them hit as "massive".
+      var cut = hit.cinema != null || preview ? 0.7 : Math.min(song.cut, 0.999);
+      var Eb = tier === 3 ? 1 : clamp((E - cut) / (1 - cut), 0, 1);
+      level = tier === 3 || Eb >= 0.5 ? 3 : 2;
+      A = Math.max(A, clamp((0.7 + 0.3 * Eb) * gain * 1.1, 0.05, 5));
+    }
+    lastCineAt = now;
 
     // ---- Cinematic Mode ----
     var vigBase = 0.35 * fxk;
 
-    // 4. Exposure: edges crush, centre blooms.
+    // 5. Exposure: edges crush.
     play("vignette", FX.vignette, [
       { opacity: vigBase },
-      { opacity: clamp(vigBase + 0.45 * P * fxk, 0, 1), offset: 0.12 },
+      { opacity: clamp(vigBase + 0.5 * A * fxk, 0, 1), offset: 0.12 },
       { opacity: vigBase }
     ], { duration: dur * 1.3, easing: EASE_OUT });
-    play("flash", FX.flash, [
-      { opacity: 0 },
-      { opacity: clamp((tier === 3 ? 0.55 + 0.18 * P : 0.18 + 0.22 * P) * fxk, 0, 1), offset: 0.08 },
-      { opacity: 0 }
-    ], { duration: dur * (tier === 3 ? 2 : 1.1), easing: EASE_OUT });
 
-    // 5. Anamorphic lens flare on every hit, stronger with power.
-    var flareW = 0.55 + 0.45 * Math.min(1, P);
+    // 6. Anamorphic lens flare: width, height and brightness follow strength.
+    var flareW = 0.35 + 0.65 * Math.min(1.5, A);
     play("flare", FX.flare, [
       { opacity: 0, transform: "scaleX(" + (flareW * 0.35).toFixed(3) + ") scaleY(.6)" },
-      { opacity: clamp((0.5 + 0.35 * P) * fxk, 0, 1), transform: "scaleX(" + flareW.toFixed(3) + ") scaleY(" + (1 + 1.1 * P).toFixed(2) + ")", offset: 0.1 },
+      { opacity: clamp((0.25 + 0.7 * A) * fxk, 0, 1), transform: "scaleX(" + flareW.toFixed(3) + ") scaleY(" + Math.min(6, 0.7 + 1.1 * A).toFixed(2) + ")", offset: 0.1 },
       { opacity: 0, transform: "scaleX(" + (flareW * 1.15).toFixed(3) + ") scaleY(.4)" }
-    ], { duration: dur * 1.6, easing: EASE_OUT });
+    ], { duration: dur * (1.2 + 0.6 * E), easing: EASE_OUT });
 
-    // 6. Heavy hits and drops: Star of David shockwave + flare core.
-    if (tier >= 2 && (now - lastRingAt > 320 || tier === 3)) {
-      lastRingAt = now;
-      var ring = rings[ringFlip ^= 1];
-      var spin = (ringFlip ? 1 : -1) * (tier === 3 ? 40 : 18);
-      var ringScale = tier === 3 ? Math.min(4.5, 2.2 + 0.8 * P) : Math.min(3.4, 1.5 + 0.8 * P);
-      play("ring" + ringFlip, ring, [
-        { opacity: clamp((tier === 3 ? 0.95 : 0.8) * fxk, 0, 1), transform: "scale(.35) rotate(0deg)" },
-        { opacity: 0, transform: "scale(" + ringScale.toFixed(2) + ") rotate(" + spin + "deg)" }
-      ], { duration: tier === 3 ? 1100 : 720, easing: EASE_OUT });
-      play("core", FX["flare-core"], [
-        { opacity: 0, transform: "scale(.4)" },
-        { opacity: clamp((0.55 + 0.3 * P) * fxk, 0, 1), transform: "scale(" + (0.8 + 0.18 * P).toFixed(2) + ")", offset: 0.1 },
-        { opacity: 0, transform: "scale(" + (1.4 + 0.35 * P).toFixed(2) + ")" }
-      ], { duration: 520, easing: EASE_OUT });
+    // 7. Player capsule kick.
+    var capsule = document.querySelector(".main-nowPlayingBar-container");
+    if (capsule && !calm) {
+      var kick = Math.min(14, (0.6 + 3.2 * A) * (tier === 3 ? 1.3 : 1));
+      play("capsule", capsule, [
+        { transform: "translate3d(0,0,0)" },
+        { transform: "translate3d(0," + (-kick).toFixed(2) + "px,0)", offset: 0.16 },
+        { transform: "translate3d(0," + (kick * 0.25).toFixed(2) + "px,0)", offset: 0.45 },
+        { transform: "translate3d(0,0,0)" }
+      ], { duration: 200 + 80 * E, easing: EASE_HIT });
     }
 
-    // 7. Camera punch (whole client, compositor-only, very short).
-    if (settings.camera && !calm && (tier >= 2 || P > 1.05)) {
-      var push = Math.min(0.09, (tier === 3 ? 0.055 : 0.028) * Math.min(2.2, P) * fxk);
+
+    // Graded: kicks stop here; heavy and up keep going.
+    if (graded && level < 2) return;
+
+    // 8. Flash.
+    play("flash", FX.flash, [
+      { opacity: 0 },
+      { opacity: clamp((tier === 3 ? 0.75 : level === 3 ? 0.45 : 0.18 + 0.15 * A) * fxk * (0.6 + 0.4 * gain), 0, 0.95), offset: 0.08 },
+      { opacity: 0 }
+    ], { duration: dur * (tier === 3 ? 2 : level === 3 ? 1.4 : 1.1), easing: EASE_OUT });
+
+    // 9. Star of David shockwave + flare core; massive hits ring twice.
+    if (now - lastRingAt > 320 || level === 3) {
+      lastRingAt = now;
+      var ring = rings[ringFlip ^= 1];
+      var reach = Math.min(4.2, (tier === 3 ? 2.6 : level === 3 ? 2.1 : 1.4 + 0.3 * Math.min(1, A)) * big);
+      var spin = (ringFlip ? 1 : -1) * (tier === 3 ? 40 : level === 3 ? 28 : 16);
+      play("ring" + ringFlip, ring, [
+        { opacity: clamp((0.55 + 0.35 * A) * fxk, 0, 1), transform: "scale(.35) rotate(0deg)" },
+        { opacity: 0, transform: "scale(" + reach.toFixed(2) + ") rotate(" + spin + "deg)" }
+      ], { duration: tier === 3 ? 1100 : level === 3 ? 900 : 650, easing: EASE_OUT });
+      play("core", FX["flare-core"], [
+        { opacity: 0, transform: "scale(.4)" },
+        { opacity: clamp((0.5 + 0.4 * A) * fxk, 0, 1), transform: "scale(" + Math.min(2.2, 0.8 + 0.3 * A).toFixed(2) + ")", offset: 0.1 },
+        { opacity: 0, transform: "scale(1.6)" }
+      ], { duration: 420 + 200 * E, easing: EASE_OUT });
+      if (level === 3 && tier !== 3) {
+        setTimeout(function () {
+          var r2 = rings[ringFlip ^= 1];
+          play("ring" + ringFlip, r2, [
+            { opacity: clamp(0.5 * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
+            { opacity: 0, transform: "scale(" + Math.min(3.4, 1.7 * big).toFixed(2) + ") rotate(-20deg)" }
+          ], { duration: 800, easing: EASE_OUT });
+        }, 110);
+      }
+    }
+
+    // 10. Camera push (whole client, compositor-only, very short).
+    if (settings.camera && !calm) {
+      var push = Math.min(0.08, (tier === 3 ? 0.03 : level === 3 ? 0.018 : 0.009) * (0.5 + 0.5 * gain) * fxk);
       var root = document.querySelector(".Root__top-container");
       play("camera", root, [
         { transform: "scale(1)" },
         { transform: "scale(" + (1 + push).toFixed(4) + ")", offset: 0.12 },
         { transform: "scale(" + (1 - push * 0.12).toFixed(4) + ")", offset: 0.45 },
         { transform: "scale(1)" }
-      ], { duration: tier === 3 ? 620 : 300, easing: EASE_HIT });
+      ], { duration: tier === 3 ? 620 : level === 3 ? 420 : 280, easing: EASE_HIT });
     }
 
-    // 8. The drop: letterbox closes in, light sweeps across, the star rings twice.
+    // 11. The drop: letterbox closes in, light sweeps across, the star rings twice.
     if (tier === 3) {
       lastDropAt = now;
       var hold = 900 * Math.min(1.2, fxk);
@@ -1074,50 +1286,32 @@
         { opacity: 0, transform: "translateX(90vw) skewX(-18deg)" }
       ], { duration: 900, easing: "cubic-bezier(.4,0,.2,1)" });
       setTimeout(function () {
-        var r2 = rings[ringFlip ^= 1];
-        play("ring" + ringFlip, r2, [
-          { opacity: clamp((0.55 + 0.25 * P) * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
-          { opacity: 0, transform: "scale(" + Math.min(4.5, 2.1 + 0.6 * P).toFixed(2) + ") rotate(-30deg)" }
+        var r3 = rings[ringFlip ^= 1];
+        play("ring" + ringFlip, r3, [
+          { opacity: clamp(0.7 * fxk, 0, 1), transform: "scale(.3) rotate(0deg)" },
+          { opacity: 0, transform: "scale(" + Math.min(4.2, 2.1 * big).toFixed(2) + ") rotate(-30deg)" }
         ], { duration: 1000, easing: EASE_OUT });
       }, 140);
     }
+  }
 
-    // 9. Player capsule kick (kept from the original Hard Hit Mode, a bit deeper).
-    var capsule = document.querySelector(".main-nowPlayingBar-container");
-    if (capsule && !calm) {
-      var kick = Math.min(16, (1.6 + P * 3) * (tier === 3 ? 1.35 : 1));
-      play("capsule", capsule, [
-        { transform: "translate3d(0,0,0)" },
-        { transform: "translate3d(0," + (-kick).toFixed(2) + "px,0)", offset: 0.16 },
-        { transform: "translate3d(0," + (kick * 0.25).toFixed(2) + "px,0)", offset: 0.45 },
-        { transform: "translate3d(0,0,0)" }
-      ], { duration: 240, easing: EASE_HIT });
-    }
-
-    // 10. Hub stage reacts when open.
-    if (hubVisible()) {
-      play("hubstar", hub.querySelector(".il-hub-star"), [
-        { opacity: 0.14, transform: "scale(1)" },
-        { opacity: clamp(0.14 + 0.22 * P, 0, 0.8), transform: "scale(" + (1 + Math.min(0.7, 0.16 * P)).toFixed(3) + ")", offset: 0.14 },
-        { opacity: 0.14, transform: "scale(1)" }
-      ], { duration: dur * 1.3, easing: EASE_OUT });
-      play("hubcover", document.getElementById("il-cover"), [
-        { transform: "scale(1)" },
-        { transform: "scale(" + (1 + Math.min(0.3, 0.07 * P)).toFixed(3) + ")", offset: 0.16 },
-        { transform: "scale(1)" }
-      ], { duration: dur, easing: EASE_OUT });
-    }
+  // Preview the whole ladder: light, kick, heavy, massive, 420 ms apart.
+  function previewLadder() {
+    [0.15, 0.5, 0.8, 0.97].forEach(function (e, k) {
+      setTimeout(function () { cinema({ energy: e, power: e, length: 300, tier: e >= 0.7 ? 2 : 1, cinema: e >= 0.7 }, true); }, k * 420);
+    });
   }
 
   /* ---------- Start / stop ---------- */
 
   var ready = false;
   var handlers = {
-    song: function () { loadSong(); syncSpeed(); updateHub(); updateAmbient(); },
+    song: function () { loadSong(); syncSpeed(); updateHub(); updateAmbient(); updateHero(); },
     playpause: function () {
       setTimeout(function () {
         syncSpeed();
         updateHub();
+        updateHero();
         if (isPlaying()) {
           if (!song.hits.length) loadSong(true);
           else startSongLoop();
@@ -1157,15 +1351,19 @@
   function start() {
     if (ready) return;
     ready = true;
-    intro();
+    var guard = function (fn, name) {
+      try { fn(); } catch (e) { console.warn("[israel] " + name + " failed:", e); }
+    };
+    guard(startV4, "tabs");
+    guard(intro, "intro");
     var p = player();
     p.addEventListener("songchange", handlers.song);
     p.addEventListener("onplaypause", handlers.playpause);
-    loadSong();
-    updateHub();
-    updateAmbient();
-    syncSpeed();
-    startSongLoop();
+    guard(loadSong, "loadSong");
+    guard(updateHub, "hub");
+    guard(updateAmbient, "ambient");
+    guard(syncSpeed, "speed");
+    guard(startSongLoop, "songLoop");
   }
 
   var waitTimer = 0;
@@ -1205,10 +1403,331 @@
   }
   [3000, 9000, 20000].forEach(function (ms) { openerTimers.push(setTimeout(ensureOpener, ms)); });
 
+  /* ==========================================================================
+     v4 · Command tabs, route identity and the Home feature hero
+     ========================================================================== */
+
+  var TAB_ICON = {
+    home: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg>',
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+    library: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16M8.5 4v16"/><path d="m13 5 4.2-1 3.3 15.6-4.2 1Z"/></svg>',
+    liked: ICON.heart,
+    queue: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="m15 14 5 3-5 3Z" fill="currentColor"/></svg>',
+    recent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    lyrics: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+    stage: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M14.5 4v16"/></svg>',
+    cinema: '<svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="14" stroke-linejoin="round">' + STAR_PATHS + "</g></svg>"
+  };
+
+  var TABS = [
+    { id: "home", label: "Home", he: "בית" },
+    { id: "search", label: "Search", he: "חיפוש" },
+    { id: "library", label: "Library", he: "ספרייה" },
+    { id: "liked", label: "Liked", he: "אהובים" },
+    { id: "queue", label: "Queue", he: "תור" },
+    { id: "recent", label: "Recent", he: "אחרונים" },
+    { id: "lyrics", label: "Lyrics", he: "מילים" },
+    { id: "stage", label: "Now Playing", he: "מתנגן" },
+    { id: "cinema", label: "Cinema", he: "קולנוע" }
+  ];
+
+  var tabs = node("nav", "il-tabs");
+  tabs.id = "il-tabs";
+  tabs.setAttribute("aria-label", "Israel command tabs");
+  tabs.innerHTML = '<span class="il-tabs-ink" aria-hidden="true"></span>' + TABS.map(function (t) {
+    return '<button type="button" class="il-tab" data-tab="' + t.id + '" title="' + t.label + '" aria-label="' + t.label + '">' +
+      '<span class="il-tab-icon">' + TAB_ICON[t.id] + '</span><span class="il-tab-label">' + t.label + "</span></button>";
+  }).join("");
+  var tabInk = tabs.querySelector(".il-tabs-ink");
+
+  var history = function () { return sp()?.Platform?.History; };
+  var pathname = function () {
+    try { return history()?.location?.pathname || "/"; } catch (e) { return "/"; }
+  };
+  var q = function (sel) { return document.querySelector(sel); };
+
+  // Spotify's own controls, found by stable test ids / labels, so a tab is
+  // just a nicer way into the real feature.
+  var native = {
+    library: function () { return q('button[aria-label="Open Your Library"], button[aria-label="Collapse Your Library"]'); },
+    queue: function () { return q('[data-testid="control-button-queue"]'); },
+    lyrics: function () { return q('[data-testid="lyrics-button"]'); },
+    stage: function () {
+      return q('.main-nowPlayingBar-extraControls button[aria-label*="Now playing view" i], [data-testid="control-button-npv"]');
+    }
+  };
+
+  // Spotify's right panel has two tabs, "Queue" and "Recently played";
+  // these find them by position so they work in any language.
+  function panelTabs() {
+    var right = q(".Root__right-sidebar");
+    if (!right || !right.querySelector('[aria-controls="queue-panel"], #queue-panel')) {
+      var list = right && right.querySelector('[role="tablist"]');
+      if (!list || !/queue|recent/i.test(list.textContent)) return null;
+    }
+    var all = right.querySelectorAll('[role="tablist"] [role="tab"]');
+    return all.length >= 2 ? all : null;
+  }
+  function recentOpen() {
+    var t = panelTabs();
+    return !!t && t[1].getAttribute("aria-selected") === "true";
+  }
+  // Recent tab: opens the right panel on "Recently played"; again folds it.
+  function toggleRecent() {
+    if (recentOpen()) { native.queue()?.click(); return; }
+    var t = panelTabs();
+    if (t) { t[1].click(); return; }
+    var btn = native.queue();
+    if (!btn) { toast("Recently played is not available here"); return; }
+    btn.click();
+    var tries = 0;
+    (function pick() {
+      var t2 = panelTabs();
+      if (t2) { t2[1].click(); setTimeout(syncTabs, 80); return; }
+      if (++tries < 25) setTimeout(pick, 80);
+    })();
+  }
+
+  function routeName(path) {
+    var seg = (path || "/").split("/")[1] || "home";
+    if (path.indexOf("/collection/tracks") === 0) return "liked";
+    if (seg === "preferences" || seg === "settings") return "settings";
+    if (seg === "collection") return "library";
+    return seg;
+  }
+
+  function activeTabs() {
+    var path = pathname(), r = routeName(path);
+    var right = q(".Root__right-sidebar");
+    var navW = q(".Root__nav-bar")?.getBoundingClientRect().width || 0;
+    return {
+      home: r === "home",
+      search: r === "search",
+      liked: r === "liked",
+      lyrics: r === "lyrics",
+      library: navW > 140,
+      queue: !!panelTabs() && !recentOpen(),
+      recent: recentOpen(),
+      stage: !!right?.querySelector('[aria-label="Now playing view"]'),
+      cinema: hubVisible()
+    };
+  }
+
+  function syncTabs() {
+    var act = activeTabs(), first = null;
+    tabs.querySelectorAll(".il-tab").forEach(function (b) {
+      var on = !!act[b.dataset.tab];
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-current", on ? "page" : "false");
+      if (on && !first && ["home", "search", "liked", "lyrics"].indexOf(b.dataset.tab) >= 0) first = b;
+    });
+    // The ink follows the active page tab (panels light up on their own).
+    if (first) {
+      tabInk.style.opacity = "1";
+      tabInk.style.width = first.offsetWidth + "px";
+      tabInk.style.transform = "translateX(" + first.offsetLeft + "px)";
+    } else tabInk.style.opacity = "0";
+  }
+
+  tabs.addEventListener("click", function (e) {
+    var b = e.target.closest(".il-tab");
+    if (!b) return;
+    var id = b.dataset.tab;
+    try {
+      if (id === "home") history().push("/");
+      else if (id === "search") history().push("/search");
+      else if (id === "liked") history().push("/collection/tracks");
+      else if (id === "cinema") toggleHub();
+      else if (id === "recent") toggleRecent();
+      else {
+        var el = native[id] && native[id]();
+        if (el) el.click(); else toast(b.title + " is not available here");
+      }
+    } catch (err) { toast("Navigation unavailable"); }
+    setTimeout(syncTabs, 80);
+    setTimeout(syncTabs, 400);
+  });
+
+  // Fit the tab bar between the left button cluster and the search capsule.
+  function layoutTabs() {
+    var leftEl = q(".main-globalNav-historyButtonsContainer");
+    var searchEl = q(".main-globalNav-searchContainer");
+    if (!leftEl || !searchEl) { tabs.style.visibility = "hidden"; return; }
+    var left = leftEl.getBoundingClientRect().right + 14;
+    var right = searchEl.getBoundingClientRect().left - 14;
+    var avail = right - left;
+    tabs.style.visibility = avail > 120 ? "visible" : "hidden";
+    tabs.classList.remove("is-compact", "is-tiny");
+    tabs.style.left = left + "px";
+    tabs.style.maxWidth = Math.max(0, avail) + "px";
+    if (tabs.scrollWidth > avail) tabs.classList.add("is-compact");
+    if (tabs.scrollWidth > avail) tabs.classList.add("is-tiny");
+    // Centre within the free space when there is room to spare.
+    var spare = avail - tabs.offsetWidth;
+    if (spare > 0) tabs.style.left = (left + spare / 2) + "px";
+    syncTabs();
+  }
+
+  /* ---------- Route identity ---------- */
+
+  var lastRoute = "";
+  function onRoute() {
+    var path = pathname(), r = routeName(path);
+    if (r !== lastRoute) {
+      lastRoute = r;
+      document.documentElement.dataset.ilRoute = r;
+    }
+    layoutTabs();
+    setTimeout(layoutTabs, 500);
+    ensureHero();
+  }
+
+  /* ---------- Home feature hero ---------- */
+
+  var hero = node("section", "il-hero");
+  hero.id = "il-hero";
+  hero.setAttribute("aria-label", "Now featuring");
+  hero.innerHTML =
+    '<div class="il-hero-bg"></div>' +
+    '<div class="il-hero-copy">' +
+      '<p class="il-hero-kicker"><span lang="he" dir="rtl" class="il-hero-he"></span><span class="il-hero-greet"></span></p>' +
+      '<p class="il-hero-pre">Tonight\'s feature</p>' +
+      '<h2 class="il-hero-title" data-hero="album" title="Open album">Nothing playing</h2>' +
+      '<p class="il-hero-artist">Pick something and the screen lights up</p>' +
+      '<div class="il-hero-actions">' +
+        '<button type="button" class="il-hero-play" data-hero="play">' + ICON.starFilled + "<span>Play</span></button>" +
+        '<button type="button" class="il-hero-btn" data-hero="artist">Artist</button>' +
+        '<button type="button" class="il-hero-btn" data-hero="album">Album</button>' +
+        '<button type="button" class="il-hero-btn" data-hero="cinema">' + ICON.star + " Cinema</button>" +
+      "</div>" +
+      '<p class="il-hero-stats"></p>' +
+    "</div>" +
+    '<div class="il-hero-poster" data-hero="play" role="button" tabindex="0" title="Play / pause"><img alt="" /><i></i></div>';
+
+  function greeting() {
+    var h = new Date().getHours();
+    if (h < 5) return ["לילה טוב", "Good night"];
+    if (h < 12) return ["בוקר טוב", "Good morning"];
+    if (h < 17) return ["צהריים טובים", "Good afternoon"];
+    if (h < 21) return ["ערב טוב", "Good evening"];
+    return ["לילה טוב", "Good night"];
+  }
+
+  function updateHero() {
+    if (!hero.isConnected) return;
+    var item = player()?.data?.item;
+    var g = greeting();
+    hero.querySelector(".il-hero-he").textContent = g[0];
+    hero.querySelector(".il-hero-greet").textContent = g[1];
+    var url = coverUrl(item);
+    hero.querySelector(".il-hero-title").textContent = item ? (item.name || item.metadata?.title || "Untitled") : "Nothing playing";
+    hero.querySelector(".il-hero-artist").textContent = item
+      ? ((item.artists || []).map(function (a) { return a.name; }).join(", ") || item.metadata?.artist_name || "")
+      : "Pick something and the screen lights up";
+    var img = hero.querySelector(".il-hero-poster img");
+    if (url) { img.src = url; hero.querySelector(".il-hero-bg").style.backgroundImage = 'url("' + url.replace(/"/g, "%22") + '")'; }
+    hero.classList.toggle("has-art", !!url);
+    var playing = isPlaying();
+    hero.classList.toggle("is-playing", playing);
+    hero.querySelector('[data-hero="play"] span').textContent = playing ? "Pause" : "Play";
+    var tiers = [0, 0, 0, 0];
+    song.hits.forEach(function (h) { tiers[h.tier || 1]++; });
+    var stats = [];
+    if (song.hits.length) stats.push(song.hits.length + " bass hits", song.hits.filter(isCinemaHit).length + " cinema hits", tiers[3] + " drops");
+    else stats.push(settings.bass ? "Bass map loads when playback starts" : "Bass sync is off");
+    stats.push(settings.hardHit ? "Cinematic Mode on" : "Cinematic Mode off");
+    hero.querySelector(".il-hero-stats").textContent = stats.join("  ·  ");
+  }
+
+  hero.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-hero]");
+    if (!b) return;
+    var item = player()?.data?.item;
+    var id = function (uri) { return (uri || "").split(":").pop(); };
+    switch (b.dataset.hero) {
+      case "play": player()?.togglePlay?.(); setTimeout(updateHero, 120); break;
+      case "artist": if (item?.artists?.[0]?.uri) history().push("/artist/" + id(item.artists[0].uri)); break;
+      case "album":
+        if (item?.album?.uri) history().push("/album/" + id(item.album.uri));
+        else if (item?.uri) history().push("/track/" + id(item.uri));
+        break;
+      case "cinema": toggleHub(true); break;
+    }
+  });
+
+  hero.addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("il-hero-poster")) { e.preventDefault(); e.target.click(); }
+  });
+
+  // Keep the hero mounted at the top of Home; React may re-render that page.
+  function ensureHero() {
+    if (lastRoute !== "home") { if (hero.isConnected) hero.remove(); return; }
+    var host = q('.Root__main-view main > div');
+    if (!host) return;
+    if (hero.parentElement !== host || host.firstElementChild !== hero) host.insertBefore(hero, host.firstElementChild);
+    updateHero();
+  }
+
+  var mainObserver = null, unlisten = null, tabTimer = 0, resizeObs = null;
+  var bootTimer = 0;
+  function startV4() {
+    onRoute();
+    layoutTabs();
+    // On a cold start Spotify paints the top bar and the main view after
+    // the theme boots; keep trying until both are there.
+    var tries = 0;
+    clearInterval(bootTimer);
+    bootTimer = setInterval(function () {
+      tries++;
+      attachMainObserver();
+      observeBar();
+      onRoute();
+      if ((tabs.style.visibility === "visible" && (lastRoute !== "home" || hero.isConnected)) || tries > 40) clearInterval(bootTimer);
+    }, 500);
+    try { unlisten = history()?.listen?.(function () { setTimeout(onRoute, 30); }); } catch (e) { /* api changed */ }
+    attachMainObserver();
+    if (window.ResizeObserver) {
+      resizeObs = new ResizeObserver(function () { layoutTabs(); });
+    }
+    observeBar();
+    window.addEventListener("resize", layoutTabs);
+    // Panel tabs (queue, lyrics, now playing, library) change from many places;
+    // a light poll keeps their lights honest.
+    tabTimer = setInterval(function () { if (appVisible && !document.hidden) { syncTabs(); if (hero.isConnected && !hero.classList.contains("has-art") && player()?.data?.item) updateHero(); } }, 900);
+  }
+  function observeBar() {
+    if (!resizeObs) return;
+    [q(".Root__globalNav"), q(".main-globalNav-searchContainer"), q(".main-globalNav-historyButtonsContainer"), q(".Root__nav-bar"), q(".Root__right-sidebar")].forEach(function (el) { if (el) resizeObs.observe(el); });
+  }
+  function attachMainObserver() {
+    if (mainObserver) return;
+    var mv = mainView();
+    if (mv && window.MutationObserver) {
+      var pending = false;
+      mainObserver = new MutationObserver(function () {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(function () { pending = false; if (lastRoute === "home" && !hero.isConnected) ensureHero(); });
+      });
+      mainObserver.observe(mv, { childList: true, subtree: true });
+    }
+  }
+  function stopV4() {
+    try { unlisten && unlisten(); } catch (e) { /* gone */ }
+    if (mainObserver) mainObserver.disconnect();
+    mainObserver = null;
+    if (resizeObs) resizeObs.disconnect();
+    window.removeEventListener("resize", layoutTabs);
+    clearInterval(tabTimer);
+    clearInterval(bootTimer);
+    [tabs, hero].forEach(function (n) { n.remove(); });
+    delete document.documentElement.dataset.ilRoute;
+  }
+
   /* ---------- Mount ---------- */
 
   document.body.insertBefore(stage, document.body.firstChild);
-  [fx, help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
+  [fx, tabs, help, hub, brand].forEach(function (n) { document.body.appendChild(n); });
   window.addEventListener("keydown", onKey);
   window.addEventListener("keydown", onKeyDown);
   document.addEventListener("visibilitychange", onVisibilityChange);
@@ -1220,7 +1739,7 @@
   waitForPlayer();
 
   window.israelGold = {
-    version: "3.0.0-cinema",
+    version: "4.6.1-cinema",
     settings: settings,
     SCHEMES: SCHEMES,
     bassMap: bassMap,
@@ -1230,9 +1749,11 @@
       var tiers = [0, 0, 0, 0];
       song.hits.forEach(function (h) { tiers[h.tier || 1]++; });
       return Object.assign({}, settings, {
-        version: "3.0.0-cinema",
+        version: "4.6.1-cinema",
         hits: song.hits.length,
         kicks: tiers[1], heavy: tiers[2], drops: tiers[3],
+        cinemaHits: song.hits.filter(isCinemaHit).length, cinemaCut: song.cut, cineMode: settings.cineMode,
+        levels: song.hits.reduce(function (acc, h) { acc[LEVELS[h.level || 0]]++; return acc; }, { light: 0, kick: 0, heavy: 0, massive: 0 }),
         hub: hubVisible(),
         track: song.uri,
         playing: isPlaying(),
@@ -1246,7 +1767,9 @@
         playerBarFound: !!document.querySelector(".Root__now-playing-bar")
       });
     },
-    testImpact: function () { cinema({ power: 0.85, length: 300, tier: 2 }, true); },
+    testImpact: function () { previewLadder(); },
+    setCinemaMode: function (id) { setCineMode(id, true); return settings.cineMode; },
+    testHit: function (energy, big) { cinema({ energy: energy, power: energy, length: 300, cinema: big != null ? !!big : energy >= 0.7 }, true); },
     testDrop: function () { cinema({ power: 1, length: 420, tier: 3 }, true); },
     retryBass: function () { maps.clear(); loadSong(true); },
     destroy: function () {
@@ -1258,6 +1781,7 @@
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
       cancelAll();
+      stopV4();
       cancelAnimationFrame(songRaf);
       cancelAnimationFrame(hubRaf);
       clearTimeout(waitTimer);

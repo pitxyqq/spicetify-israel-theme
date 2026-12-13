@@ -727,6 +727,39 @@ button[data-testid="play-button"][aria-label^="Pause"] > span::before {
   animation: il-spin 6s linear infinite;
 }
 
+/* Small icon-only play overlays (queue rows, library rows, recents) sit on a
+   48px cover: keep them a fixed small star instead of the big page button. */
+.main-playButton-PlayButton:has(> button[class*="button-tertiary"]) {
+  width: auto !important;
+  height: auto !important;
+}
+.main-playButton-PlayButton button[class*="button-tertiary"] {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  place-items: center;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+}
+.main-playButton-PlayButton button[class*="button-tertiary"] > span {
+  width: 34px !important;
+  height: 34px !important;
+  display: grid !important;
+  place-items: center;
+}
+.main-playButton-PlayButton button[class*="button-tertiary"] > span::before { inset: 0; }
+.main-playButton-PlayButton button[class*="button-tertiary"] > span > * {
+  width: auto !important;
+  height: auto !important;
+}
+.main-playButton-PlayButton button[class*="button-tertiary"] svg {
+  width: 13px !important;
+  height: 13px !important;
+}
+.main-playButton-PlayButton button[class*="button-tertiary"]:hover { transform: scale(1.1) !important; }
+
 /* ---------- 9. Home ---------- */
 
 /* Filter chips become a segmented control strip. */
@@ -1050,23 +1083,19 @@ section[data-testid="component-shelf"] a span.encore-text-body-small-bold {
   position: relative !important;
   height: 100%;
 }
-/* Progress leaves the centre column and becomes a light rail across the top. */
-.main-nowPlayingBar-center,
-.main-nowPlayingBar-center .player-controls {
-  position: static !important;
+/* Progress sits under the controls in the centre column, as a lit beam. */
+.main-nowPlayingBar-center {
   justify-content: center !important;
 }
-.main-nowPlayingBar-center .player-controls { height: 100%; }
+.main-nowPlayingBar-center .player-controls {
+  justify-content: center !important;
+  gap: 2px;
+}
 .main-nowPlayingBar-center .playback-bar {
-  position: absolute !important;
-  left: 22px;
-  right: 22px;
-  top: -9px;
-  width: auto !important;
-  max-width: none !important;
-  margin: 0 !important;
+  width: 100% !important;
+  max-width: 640px !important;
+  margin: 2px auto 0 !important;
   gap: 10px;
-  z-index: 5;
 }
 .main-nowPlayingBar-center .playback-bar [data-testid="playback-position"],
 .main-nowPlayingBar-center .playback-bar [data-testid="playback-duration"] {
@@ -1167,9 +1196,9 @@ section[data-testid="component-shelf"] a span.encore-text-body-small-bold {
 /* THE play control: a large state-aware Star of David with an orbit ring. */
 .Root__now-playing-bar [data-testid="control-button-playpause"] {
   position: relative !important;
-  width: 54px !important;
-  height: 54px !important;
-  min-width: 54px !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
   margin: 0 10px !important;
   padding: 0 !important;
   border: 0 !important;
@@ -1758,6 +1787,30 @@ html[data-il-viz="off"] #il-viz { display: none; }
 }
 .il-toggle-cinema strong { font: 700 14px/1 var(--il-display); letter-spacing: 0.18em; text-transform: uppercase; }
 .il-toggle-cinema[aria-pressed="true"] { border-color: var(--il-bright); box-shadow: 0 0 26px -6px rgba(var(--il-accent-rgb), 0.8); }
+.il-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.il-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--il-line);
+  background: rgba(var(--il-s1-rgb), 0.6);
+  color: var(--il-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .2s, background .2s, box-shadow .2s, color .2s;
+}
+.il-mode:hover { border-color: var(--il-line-strong); }
+.il-mode strong { font: 700 12px/1 var(--il-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.il-mode small { font: 700 8px/1.25 var(--il-display); letter-spacing: 0.14em; color: var(--il-faint); }
+.il-mode[aria-checked="true"] {
+  color: var(--il-hi);
+  border-color: var(--il-bright);
+  background: linear-gradient(110deg, rgba(var(--il-accent-rgb), 0.22), rgba(var(--il-s1-rgb), 0.6));
+  box-shadow: 0 0 22px -8px rgba(var(--il-accent-rgb), 0.9);
+}
+.il-slider.is-dim { opacity: 0.4; }
 .il-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
 .il-slider { display: flex; flex-direction: column; gap: 6px; font: 600 11px/1 var(--il-body); color: var(--il-muted); }
 .il-slider span { display: flex; justify-content: space-between; }
@@ -2028,3 +2081,787 @@ html[data-il-app-hidden="true"] *::after {
   .il-hub-stage { border-right: 0; border-bottom: 1px solid var(--il-line); }
   .main-entityHeader-imageContainer { transform: none; }
 }
+
+/* ==========================================================================
+   v4 · TOTAL REMAKE — tabs, pages and panels
+   ========================================================================== */
+
+/* ---------- Command tabs (built by theme.js) ---------- */
+
+#il-tabs {
+  -webkit-app-region: no-drag;
+  position: fixed;
+  top: 10px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 16px;
+  border: 1px solid var(--il-line-strong);
+  background: rgba(var(--il-s1-rgb), 0.86);
+  box-shadow: inset 0 1px 0 rgba(var(--il-hi-rgb), 0.06), 0 12px 30px -14px rgba(0, 0, 0, 0.95);
+  overflow: hidden;
+  visibility: hidden;
+}
+.il-tabs-ink {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 12px;
+  background: linear-gradient(150deg, rgba(var(--il-accent-rgb), 0.55), rgba(var(--il-deep-rgb), 0.85));
+  box-shadow: inset 0 0 0 1px rgba(var(--il-bright-rgb), 0.45), 0 0 22px -4px rgba(var(--il-accent-rgb), 0.8);
+  opacity: 0;
+  transition: transform .45s var(--il-ease), width .45s var(--il-ease), opacity .3s;
+  pointer-events: none;
+}
+.il-tabs-ink::after {
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--il-hi);
+  box-shadow: 0 0 10px var(--il-bright);
+}
+.il-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--il-muted);
+  font: 600 11px/1 var(--il-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .2s, background .2s;
+}
+.il-tab:hover { color: var(--il-hi); background: rgba(var(--il-accent-rgb), 0.12); }
+.il-tab svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.il-tab-icon { display: grid; place-items: center; }
+.il-tab.is-active { color: var(--il-hi); }
+/* Panel tabs (queue, lyrics, now playing, library, cinema) light a dot instead of the ink. */
+.il-tab.is-active:is([data-tab="queue"], [data-tab="stage"], [data-tab="library"], [data-tab="cinema"])::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--il-bright);
+  box-shadow: 0 0 8px var(--il-bright);
+}
+.il-tab[data-tab="cinema"] { color: var(--il-bright); }
+.il-tab[data-tab="cinema"] svg { animation: il-spin 16s linear infinite; }
+#il-tabs.is-compact .il-tab:not(.is-active) .il-tab-label { display: none; }
+#il-tabs.is-compact .il-tab { padding: 0 10px; }
+#il-tabs.is-tiny .il-tab:is([data-tab="liked"], [data-tab="stage"]) { display: none; }
+html[data-il-app-hidden="true"] #il-tabs { visibility: hidden; }
+
+/* Spotify's Home key moves into the tabs; search becomes a capsule on the right
+   that widens when it is used. */
+.main-globalNav-searchContainer > button[aria-label="Home"] { display: none !important; }
+.main-globalNav-searchSection {
+  justify-content: flex-end !important;
+  padding-right: 14px !important;
+  pointer-events: none;
+}
+.main-globalNav-searchContainer {
+  pointer-events: auto;
+  width: 300px !important;
+  max-width: 300px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  transition: width .45s var(--il-ease), max-width .45s var(--il-ease) !important;
+}
+.main-globalNav-searchContainer:focus-within,
+html[data-il-route="search"] .main-globalNav-searchContainer {
+  width: 420px !important;
+  max-width: 420px !important;
+}
+.main-globalNav-searchContainer:focus-within { position: relative; z-index: 70; }
+.main-globalNav-searchInputSection { width: 100% !important; }
+/* Spotify measures its slot at boot and may shrink the field to an icon; keep it whole. */
+.main-globalNav-searchInputSection > form,
+.main-globalNav-searchInputWrapper,
+input.main-topBar-searchBar { width: 100% !important; max-width: none !important; }
+
+/* ---------- Page identity: giant outlined title behind every page ---------- */
+
+.main-view-container { isolation: isolate; }
+.main-view-container::before {
+  position: absolute;
+  top: 14px;
+  right: 26px;
+  z-index: -1;
+  pointer-events: none;
+  white-space: pre;
+  text-align: right;
+  font: 700 96px/0.86 var(--il-display);
+  font-stretch: 75%;
+  letter-spacing: 0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(var(--il-bright-rgb), 0.16);
+  text-transform: uppercase;
+}
+html[data-il-route="home"] .main-view-container::before { content: "Home\A בית"; }
+/* Search keeps its own filter strip clear, so no watermark there. */
+html[data-il-route="liked"] .main-view-container::before { content: "Liked\A אהובים"; }
+html[data-il-route="playlist"] .main-view-container::before { content: "Playlist\A רשימה"; }
+html[data-il-route="album"] .main-view-container::before { content: "Album\A אלבום"; }
+html[data-il-route="artist"] .main-view-container::before { content: "Artist\A אמן"; }
+html[data-il-route="library"] .main-view-container::before { content: "Library\A ספרייה"; }
+html[data-il-route="lyrics"] .main-view-container::before { content: "Lyrics\A מילים"; }
+html[data-il-route="settings"] .main-view-container::before { content: "Settings\A הגדרות"; }
+html[data-il-route="genre"] .main-view-container::before { content: "Genre\A ז׳אנר"; }
+html[data-il-route="show"] .main-view-container::before,
+html[data-il-route="episode"] .main-view-container::before { content: "Podcast\A פודקאסט"; }
+
+/* ---------- Tabs everywhere: chips become underline tab bars ---------- */
+
+button[data-encore-id="chip"],
+button[class*="legacy-chip"] {
+  position: relative;
+  background: transparent !important;
+}
+button[data-encore-id="chip"] > span,
+button[class*="legacy-chip"] > span {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 14px !important;
+  min-height: 34px;
+  border-radius: 10px !important;
+  color: var(--il-faint) !important;
+  letter-spacing: 0.16em !important;
+}
+button[data-encore-id="chip"]:hover > span,
+button[class*="legacy-chip"]:hover > span {
+  color: var(--il-hi) !important;
+  background: rgba(var(--il-accent-rgb), 0.1) !important;
+}
+button[data-encore-id="chip"][aria-checked="true"] > span,
+button[class*="legacy-chip--selected"] > span {
+  background: rgba(var(--il-accent-rgb), 0.14) !important;
+  color: var(--il-hi) !important;
+  box-shadow: none !important;
+}
+button[data-encore-id="chip"][aria-checked="true"]::after,
+button[class*="legacy-chip--selected"]::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: -3px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--il-bright);
+  box-shadow: 0 0 10px var(--il-accent), 0 0 2px var(--il-hi);
+}
+/* The chip rows sit on a hairline rail, like a real tab strip. */
+.main-home-filterChipsContainer .search-searchCategory-contentArea,
+.Root__main-view [role="listbox"]:has(> * > button[data-encore-id="chip"]),
+.main-yourLibraryX-filterArea {
+  border-bottom: 1px solid var(--il-line);
+}
+
+/* Encore tab lists (right panel "Queue | Recently played", profile tabs, ...)
+   become a segmented control. */
+[role="tablist"][class*="tab-list"],
+.Root__right-sidebar [role="tablist"] {
+  display: inline-flex !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  border-radius: 13px !important;
+  border: 1px solid var(--il-line-strong) !important;
+  background: rgba(var(--il-s0-rgb), 0.55) !important;
+  box-shadow: none !important;
+}
+[role="tablist"] [role="tab"][class*="tab-item"] {
+  padding: 7px 14px !important;
+  border-radius: 10px !important;
+  color: var(--il-faint) !important;
+  font-family: var(--il-display) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.16em !important;
+  text-transform: uppercase;
+  box-shadow: none !important;
+  transition: background .25s, color .2s;
+}
+[role="tablist"] [role="tab"][class*="tab-item"]::after,
+[role="tablist"] [role="tab"][class*="tab-item"]::before { display: none !important; }
+[role="tablist"] [role="tab"][class*="tab-item"]:hover { color: var(--il-hi) !important; }
+[role="tablist"] [role="tab"][class*="tab-item"][aria-selected="true"] {
+  color: var(--il-ink) !important;
+  background: linear-gradient(150deg, var(--il-hi), var(--il-bright) 50%, var(--il-accent)) !important;
+  box-shadow: 0 0 16px -2px rgba(var(--il-accent-rgb), 0.8) !important;
+}
+
+/* ---------- Home: the feature hero ---------- */
+
+.il-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 32px;
+  margin: 18px 32px 8px;
+  padding: 30px 34px;
+  min-height: 250px;
+  border-radius: 26px;
+  border: 1px solid var(--il-line-strong);
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(110deg, rgba(var(--il-s1-rgb), 0.92), rgba(var(--il-deep-rgb), 0.55));
+  box-shadow: inset 0 1px 0 rgba(var(--il-hi-rgb), 0.08), 0 30px 60px -30px rgba(0, 0, 0, 0.95);
+}
+.il-hero-bg {
+  position: absolute;
+  inset: -30%;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(40px) saturate(1.3);
+  opacity: 0.45;
+}
+.il-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgba(var(--il-s0-rgb), 0.92) 0%, rgba(var(--il-s0-rgb), 0.6) 55%, rgba(var(--il-s0-rgb), 0.2)),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+}
+/* Flag stripes framing the hero. */
+.il-hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12px;
+  bottom: 12px;
+  z-index: -1;
+  pointer-events: none;
+  border-top: 2px solid rgba(var(--il-accent-rgb), 0.55);
+  border-bottom: 2px solid rgba(var(--il-accent-rgb), 0.55);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+  mask: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent);
+}
+.il-hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  font: 600 12px/1 var(--il-display);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--il-muted);
+}
+.il-hero-he {
+  font: 700 18px/1 var(--il-body);
+  letter-spacing: 0;
+  color: var(--il-bright);
+}
+.il-hero-pre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 99px;
+  border: 1px solid rgba(var(--il-bright-rgb), 0.4);
+  background: rgba(var(--il-accent-rgb), 0.18);
+  font: 700 10px/1 var(--il-display);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--il-bright);
+}
+.il-hero-pre::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--il-bright);
+  box-shadow: 0 0 10px var(--il-bright);
+}
+.il-hero.is-playing .il-hero-pre::before { animation: il-live 1.2s ease-in-out infinite; }
+@keyframes il-live { 50% { opacity: .25; } }
+.il-hero-title {
+  margin: 14px 0 6px;
+  font: 700 clamp(34px, 4.6vw, 64px)/0.92 var(--il-display);
+  font-stretch: 72%;
+  text-transform: uppercase;
+  color: var(--il-hi);
+  text-shadow: 0 0 40px rgba(var(--il-accent-rgb), 0.5);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.il-hero-artist { margin: 0; color: var(--il-muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.il-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.il-hero-play,
+.il-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid var(--il-line-strong);
+  background: rgba(var(--il-s1-rgb), 0.65);
+  color: var(--il-text);
+  font: 600 12px/1 var(--il-display);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform .2s var(--il-ease), border-color .2s, color .2s;
+}
+.il-hero-btn:hover { border-color: var(--il-bright); color: var(--il-hi); transform: translateY(-1px); }
+.il-hero-btn svg { width: 14px; height: 14px; }
+.il-hero-play {
+  border: 0;
+  color: var(--il-ink);
+  background: linear-gradient(150deg, var(--il-hi), var(--il-bright) 45%, var(--il-accent));
+  box-shadow: 0 0 26px -4px rgba(var(--il-accent-rgb), 0.9);
+}
+.il-hero-play:hover { transform: translateY(-1px) scale(1.03); }
+.il-hero-play svg { width: 18px; height: 18px; }
+.il-hero.is-playing .il-hero-play svg { animation: il-spin 6s linear infinite; }
+.il-hero-stats {
+  margin: 18px 0 0;
+  font: 500 11px/1 var(--il-mono);
+  letter-spacing: 0.06em;
+  color: var(--il-faint);
+  text-transform: uppercase;
+}
+.il-hero-poster {
+  position: relative;
+  width: 196px;
+  height: 196px;
+  transform: perspective(900px) rotateY(-14deg) rotateX(3deg);
+  transition: transform .6s var(--il-ease);
+}
+.il-hero:hover .il-hero-poster { transform: perspective(900px) rotateY(-4deg) rotateX(1deg) scale(1.03); }
+.il-hero-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 18px;
+  box-shadow: 0 0 0 1px rgba(var(--il-bright-rgb), 0.4), 0 30px 50px -16px rgba(0, 0, 0, 0.95), 0 0 70px -10px rgba(var(--il-accent-rgb), 0.75);
+}
+.il-hero:not(.has-art) .il-hero-poster img { opacity: 0; }
+/* A star seal on the poster corner. */
+.il-hero-poster i {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(var(--il-s0-rgb), 0.9);
+  border: 1px solid rgba(var(--il-bright-rgb), 0.5);
+  box-shadow: 0 0 20px rgba(var(--il-accent-rgb), 0.6);
+}
+.il-hero-poster i::before {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  background: var(--il-bright);
+  -webkit-mask: var(--il-star-mask) center / contain no-repeat;
+  mask: var(--il-star-mask) center / contain no-repeat;
+}
+.il-hero.is-playing .il-hero-poster i::before { animation: il-spin 8s linear infinite; }
+@media (max-width: 1100px) {
+  .il-hero { grid-template-columns: 1fr; }
+  .il-hero-poster { display: none; }
+}
+
+/* The home page drops Spotify's coloured header block entirely. */
+html[data-il-route="home"] .main-home-homeHeader { display: none !important; }
+
+/* ---------- Search: numbered genre posters ---------- */
+
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) {
+  display: block;
+  border-radius: 18px !important;
+  overflow: hidden;
+  transition: transform .35s var(--il-ease), box-shadow .35s !important;
+}
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) > div {
+  position: relative;
+  border-radius: 18px !important;
+  isolation: isolate;
+  filter: saturate(0.75);
+  transition: filter .35s;
+}
+/* Tint every tile toward the night palette, keeping a hint of its own colour. */
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(160deg, rgba(var(--il-s0-rgb), 0.1), rgba(var(--il-s0-rgb), 0.78) 75%),
+    linear-gradient(0deg, rgba(var(--il-deep-rgb), 0.35), rgba(var(--il-deep-rgb), 0.35));
+  border: 1px solid var(--il-line);
+  border-radius: 18px;
+}
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) > div > span {
+  position: absolute !important;
+  left: 18px;
+  right: 18px;
+  bottom: 16px;
+  top: auto !important;
+  z-index: 2;
+  font: 700 21px/1.02 var(--il-display) !important;
+  font-stretch: 75% !important;
+  width: auto !important;
+  max-width: 62%;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  hyphens: none;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase;
+  color: var(--il-hi) !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9);
+}
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) > div::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  background: var(--il-bright);
+  -webkit-mask: var(--il-star-mask) center / contain no-repeat;
+  mask: var(--il-star-mask) center / contain no-repeat;
+  filter: drop-shadow(0 0 6px var(--il-accent));
+}
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]) img {
+  z-index: 1;
+  transition: transform .6s var(--il-ease);
+}
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]):hover { transform: translateY(-4px); box-shadow: 0 20px 40px -18px rgba(var(--il-accent-rgb), 0.8); }
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]):hover > div { filter: saturate(1.1); }
+.Root__main-view :is(a[href^="/genre/"], a[href="/concerts"]):hover img { transform: rotate(18deg) scale(1.12) translate(-6px, -4px) !important; }
+
+/* Search results: list rows become lit strips, the top result a feature card. */
+.Root__main-view [data-testid="tracklist-row"],
+html[data-il-route="search"] .Root__main-view [role="row"] > div[class] {
+  border-radius: 14px !important;
+}
+html[data-il-route="search"] .Root__main-view [role="row"] > div[class]:hover {
+  background: linear-gradient(90deg, rgba(var(--il-accent-rgb), 0.16), transparent) !important;
+}
+[data-testid="top-result-card"],
+html[data-il-route="search"] .Root__main-view section:first-of-type [class*="Card"]:not(.main-card-cardContainer) {
+  border-radius: 22px !important;
+  border: 1px solid var(--il-line-strong) !important;
+  background: linear-gradient(120deg, rgba(var(--il-accent-rgb), 0.2), rgba(var(--il-s2-rgb), 0.7)) !important;
+}
+
+/* ---------- Artist: centred billing with a star ring ---------- */
+
+[data-testid="artist-page"] .main-entityHeader-container { min-height: 400px; }
+[data-testid="artist-page"] .main-entityHeader-adaptiveHeaderContainer {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 26px !important;
+  width: 100%;
+}
+[data-testid="artist-page"] .main-entityHeader-contentWrapper {
+  flex-direction: column !important;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center;
+  gap: 18px !important;
+  padding-top: 34px !important;
+}
+[data-testid="artist-page"] .main-entityHeader-imageContainer {
+  position: relative;
+  align-self: center !important;
+  margin: 0 !important;
+  order: -1;
+  width: 190px !important;
+  height: 190px !important;
+  min-width: 190px;
+  border-radius: 50% !important;
+  transform: none !important;
+  box-shadow: 0 0 0 3px rgba(var(--il-s0-rgb), 0.9), 0 0 0 4px rgba(var(--il-bright-rgb), 0.6), 0 0 60px -6px rgba(var(--il-accent-rgb), 0.9) !important;
+}
+[data-testid="artist-page"] .main-entityHeader-imageContainer img,
+[data-testid="artist-page"] .main-entityHeader-image { border-radius: 50% !important; }
+/* The rotating Star of David halo. */
+[data-testid="artist-page"] .main-entityHeader-imageContainer::before {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+  background: linear-gradient(150deg, var(--il-hi), var(--il-accent));
+  -webkit-mask: var(--il-star-mask) center / contain no-repeat;
+  mask: var(--il-star-mask) center / contain no-repeat;
+  opacity: 0.55;
+  animation: il-spin 30s linear infinite;
+}
+[data-testid="artist-page"] .main-entityHeader-headerText {
+  align-items: center !important;
+  text-align: center;
+}
+[data-testid="artist-page"] .main-entityHeader-title,
+[data-testid="artist-page"] .main-entityHeader-title h1,
+[data-testid="artist-page"] [data-testid="adaptiveEntityTitle"] h1 {
+  font-size: clamp(48px, 7vw, 104px) !important;
+  font-stretch: 70% !important;
+  letter-spacing: 0.01em !important;
+  text-align: center;
+}
+[data-testid="artist-page"] .main-entityHeader-detailsText,
+[data-testid="artist-page"] .main-entityHeader-headerText > span:last-child {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  border: 1px solid var(--il-line-strong);
+  background: rgba(var(--il-s0-rgb), 0.55);
+  font: 600 12px/1 var(--il-mono) !important;
+  letter-spacing: 0.08em;
+  color: var(--il-bright) !important;
+}
+[data-testid="artist-page"] .main-entityHeader-container::after { left: 20%; right: 20%; background: linear-gradient(90deg, transparent, var(--il-bright), transparent); }
+[data-testid="artist-page"] .main-actionBar-ActionBarRow { justify-content: center; }
+[data-testid="artist-page"] section h2 { text-transform: uppercase; letter-spacing: 0.08em; }
+/* Artist with a hero photo: full-bleed, letterboxed, title at the bottom. */
+[data-testid="artist-page"] .main-entityHeader-adaptiveHeaderContainer .main-entityHeader-contentWrapper { justify-content: flex-end !important; }
+
+/* ---------- Album / playlist: billing block ---------- */
+
+:is([data-testid="album-page"], [data-testid="playlist-page"]) .main-entityHeader-imageContainer {
+  width: 236px !important;
+  height: 236px !important;
+  min-width: 236px;
+}
+:is([data-testid="album-page"], [data-testid="playlist-page"]) .main-entityHeader-headerText { gap: 4px; }
+[data-testid="release-date"] {
+  font-family: var(--il-mono) !important;
+  color: var(--il-bright) !important;
+}
+/* Track numbers become a slim film-strip column. */
+.main-trackList-trackListRow .main-trackList-rowSectionIndex {
+  position: relative;
+}
+.main-trackList-trackListRow .main-trackList-rowSectionIndex::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 1px;
+  background: var(--il-line);
+}
+
+/* ---------- Right panel: queue + now playing ---------- */
+
+.Root__right-sidebar [aria-controls="queue-panel"],
+.Root__right-sidebar [role="tablist"] { margin: 4px 0 6px; }
+#queue-panel h2,
+#history-panel h2,
+.Root__right-sidebar h2,
+.Root__right-sidebar [class*="encore-text-body-medium-bold"] {
+  font-family: var(--il-display) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.18em !important;
+  font-size: 11px !important;
+  color: var(--il-bright) !important;
+}
+.Root__right-sidebar [role="row"] > div[class],
+.Root__right-sidebar li > div[class] {
+  border-radius: 12px !important;
+  transition: background .2s, transform .25s var(--il-ease);
+}
+.Root__right-sidebar [role="row"] > div[class]:hover,
+.Root__right-sidebar li > div[class]:hover {
+  background: rgba(var(--il-accent-rgb), 0.12) !important;
+  transform: translateX(3px);
+}
+.Root__right-sidebar img { border-radius: 9px !important; }
+/* Jam promo and other notice boxes. */
+.Root__right-sidebar section[class],
+.Root__right-sidebar aside div[class*="Card"] {
+  border-radius: 16px !important;
+}
+.Root__right-sidebar button[class*="primary"] > span,
+.Root__right-sidebar button[class*="primary"] {
+  border-radius: 12px !important;
+}
+
+/* ---------- Library (expanded) ---------- */
+
+.main-yourLibraryX-listItem [role="group"] {
+  border-radius: 14px !important;
+  transition: background .2s, transform .25s var(--il-ease) !important;
+}
+.main-yourLibraryX-listItem:hover [role="group"] { transform: translateX(3px); }
+.main-yourLibraryX-listItem .x-entityImage-imageContainer,
+.main-yourLibraryX-listItem img { border-radius: 12px !important; }
+.main-yourLibraryX-filterArea { padding-bottom: 6px; margin: 0 8px; }
+.main-yourLibraryX-libraryFilter .x-filterBox-filterInput,
+.x-filterBox-filterInput {
+  border-radius: 10px !important;
+  background: rgba(var(--il-s0-rgb), 0.6) !important;
+  border: 1px solid var(--il-line) !important;
+}
+
+/* ---------- Settings: a console of cards ---------- */
+
+[data-testid="settings-page"] {
+  padding-top: 18px;
+}
+[data-testid="settings-page"] h1 {
+  font: 700 54px/1 var(--il-display) !important;
+  font-stretch: 72% !important;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--il-hi) !important;
+  text-shadow: 0 0 30px rgba(var(--il-accent-rgb), 0.5);
+}
+.x-settings-section {
+  margin: 14px 0 !important;
+  padding: 18px 22px !important;
+  border-radius: 20px;
+  border: 1px solid var(--il-line);
+  background: linear-gradient(160deg, rgba(var(--il-s3-rgb), 0.55), rgba(var(--il-s1-rgb), 0.55));
+}
+.x-settings-section h2,
+.x-settings-headerContainer h2 {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font: 700 13px/1 var(--il-display) !important;
+  letter-spacing: 0.24em !important;
+  text-transform: uppercase;
+  color: var(--il-bright) !important;
+}
+.x-settings-section h2::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: var(--il-bright);
+  -webkit-mask: var(--il-star-mask) center / contain no-repeat;
+  mask: var(--il-star-mask) center / contain no-repeat;
+}
+.x-settings-row {
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: 12px;
+  transition: background .2s;
+}
+.x-settings-row:hover { background: rgba(var(--il-accent-rgb), 0.08); }
+.x-settings-firstColumn,
+.x-settings-firstColumn label { color: var(--il-text) !important; }
+/* Toggles: a star rides the switch. */
+.x-toggle-indicatorWrapper {
+  background: rgba(var(--il-bright-rgb), 0.14) !important;
+  border: 1px solid var(--il-line-strong) !important;
+  box-shadow: none !important;
+}
+.x-toggle-input:checked ~ .x-toggle-indicatorWrapper {
+  background: linear-gradient(90deg, var(--il-accent), var(--il-bright)) !important;
+  border-color: transparent !important;
+  box-shadow: 0 0 14px -2px rgba(var(--il-accent-rgb), 0.9) !important;
+}
+.x-toggle-indicator {
+  background: var(--il-hi) !important;
+  border-radius: 0 !important;
+  -webkit-mask: var(--il-star-solid) center / contain no-repeat;
+  mask: var(--il-star-solid) center / contain no-repeat;
+  transform-origin: center;
+}
+.x-toggle-input:checked ~ .x-toggle-indicatorWrapper .x-toggle-indicator { background: var(--il-ink) !important; }
+.main-dropDown-dropDown,
+[data-testid="settings-page"] select {
+  border-radius: 12px !important;
+  background: rgba(var(--il-s0-rgb), 0.7) !important;
+  border: 1px solid var(--il-line-strong) !important;
+  color: var(--il-hi) !important;
+  font-family: var(--il-display) !important;
+  letter-spacing: 0.04em;
+}
+.x-settings-equalizerPanelWrapper,
+.x-settings-equalizerPanelCanvas {
+  border-radius: 16px !important;
+}
+[data-testid="settings-page"] button[class*="secondary"],
+[data-testid="settings-page"] a[class*="secondary"] {
+  border-radius: 12px !important;
+  border-color: var(--il-line-strong) !important;
+}
+
+/* ---------- Lyrics: subtitles on a cinema screen ---------- */
+
+html[data-il-route="lyrics"] .main-view-container {
+  background:
+    radial-gradient(70% 60% at 50% 40%, rgba(var(--il-accent-rgb), 0.18), transparent 70%),
+    linear-gradient(180deg, rgba(var(--il-s0-rgb), 0.7), rgba(var(--il-s0-rgb), 0.9)) !important;
+}
+html[data-il-route="lyrics"] .Root__main-view [class*="lyrics"] [dir],
+html[data-il-route="lyrics"] .Root__main-view [data-testid*="lyric"] {
+  font-family: var(--il-display) !important;
+  font-stretch: 80%;
+  letter-spacing: 0.01em;
+  transition: color .3s, text-shadow .3s, transform .4s var(--il-ease);
+}
+html[data-il-route="lyrics"] .Root__main-view [class*="active"][dir],
+html[data-il-route="lyrics"] .Root__main-view [class*="lyrics"][class*="active"] {
+  color: var(--il-hi) !important;
+  text-shadow: 0 0 28px rgba(var(--il-accent-rgb), 0.9);
+}
+
+/* ---------- Main view sticky bar: a slim title strip ---------- */
+
+.main-topBar-topbarContentWrapper,
+.main-entityHeader-topbarTitle {
+  font-family: var(--il-display) !important;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.main-topBar-background { backdrop-filter: none; }
+.main-topBar-container .main-playButton-PlayButton { transform: scale(0.85); }
+
+/* The top strip is the window's drag zone: everything the theme puts there
+   must opt out, or real mouse clicks drag the window instead. */
+#il-tabs, #il-tabs *, .il-hub-btn, [class*="il-"][class*="-btn"] { -webkit-app-region: no-drag; }
+
+/* Hero: poster plays / pauses, title opens the album. */
+.il-hero-poster { cursor: pointer; transition: transform .35s var(--il-ease), filter .3s; }
+.il-hero-poster:hover { transform: translateY(-3px) rotate(-1deg) scale(1.02); filter: brightness(1.08); }
+.il-hero-poster:active { transform: scale(0.98); }
+.il-hero-title { cursor: pointer; }
+.il-hero-title:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: rgba(var(--il-accent-rgb), 0.8); }
